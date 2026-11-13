@@ -4,9 +4,9 @@ type Row = { code: string; name: string; a: string; b: string; c: string; reason
 type Fridge = { id: number; location: string; asset: string; mode: 'chiller' | 'freezer'; types: string[]; outside: string; inside: string; note: string };
 
 const initialCoupons = [
-  ['EE0135', '自家 Club 會員卡(張)'], ['EE0183', '草本禮物卡'], ['EE4391', '2025年版會員卡'], ['V0100', '(新)原味滴雞精禮卡'], ['V0336', '自家喜慶禮券'], ['V0703', '[舖]$50囍字版結婚禮卡'], ['V1011', '鮑魚粽券 26(張)']
+  ['EE0135', '自家 Club 會員卡(張)'], ['EE0183', '草本禮物卡'], ['EE0185', '草本禮物卡(不連卡套)'], ['EE4140', '自家 Club會員卡(張)-附屬版'], ['EE4377', '熊貓版會員卡'], ['EE4391', '2025年版會員卡'], ['EE4405', '自家 Club 鑽石會員卡連卡套'], ['V0100', '(新)原味滴雞精禮卡'], ['V0101', '鴻福堂健康餐套票(1套10張)'], ['V0298', '$100 現金禮券(張)'], ['V0336', '自家喜慶禮券'], ['V0480', '$20 贈券'], ['V0650', '滴虱目魚精禮卡(5包裝)'], ['V0703', '[舖]$50囍字版結婚禮卡'], ['V0871', '自家湯套票'], ['V0872', '自家涼茶套票'], ['V0878', '原味滴雞精禮卡'], ['V0936', '喜慶禮券(熊貓版24)'], ['V0974', '藥製龜苓膏套票'], ['V1011', '鮑魚粽券 26(張)'], ['V1012', '中山粽券 26(張)'], ['V1013', '黑松露粽券 26(張)'], ['V1014', '陳皮豆沙粽券 26(張)'], ['V1015', '五穀豚肉粽券 26(張)'], ['V1016', '牛肝菌素粽券 26(張)'], ['V1017', '梅菜紹興粽券 26(張)']
 ];
-const initialRedeemed = [['SRV0100', '(新)原味滴雞精禮卡回收'], ['SRV0327', '新自家湯回收券(BPD)'], ['SRV0871', '自家湯套票回收'], ['SRV0943', 'BPD-$50 禮券回收']];
+const initialRedeemed = [['SRV0100', '(新)原味滴雞精禮卡回收'], ['SRV0101', '鴻福堂健康餐套票(1套10張)回收'], ['SRV0259', '自家豬腳薑醋禮券回收'], ['SRV0325', '新龜苓膏券回收(BPD)'], ['SRV0327', '新自家湯回收券(BPD)'], ['SRV0328', '新鮮製飲品回收券(BPD)'], ['SRV0336', '自家喜慶禮券回收'], ['SRV0410', '[Retail]個人版-自家喜慶禮券(張)回收'], ['SRV0411', '[BPD]個人版-自家喜慶禮券(張)回收'], ['SRV0477', '$50 禮卡傳統版券回收'], ['SRV0481', '$10贈券回收'], ['SRV0511', '$20禮卡傳統版券回收'], ['SRV0513', '[Retail]$50 個人版結婚禮卡回收'], ['SRV0529', 'BPD-$50禮券(一本11張)回收'], ['SRV0650', '滴虱目魚精禮卡(5包裝)回收'], ['SRV0703', '$50 囍字版結婚禮卡回收'], ['SRV0829', 'BPD-杞子醬汁燒賣套票10張1本(回收)'], ['SRV0871', '自家湯套票回收'], ['SRV0872', '自家涼茶套票回收'], ['SRV0878', '原味滴雞精禮卡回收'], ['SRV0936', '喜慶禮券(熊貓版24)回收'], ['SRV0974', '藥製龜苓膏套票回收'], ['SRV0943', 'BPD-$50 禮券(伊利沙伯醫院)回收']];
 const products = [['A3511', '歸白果粥'], ['C0403', '港式奶茶'], ['41577', '蔥油'], ['C0655', '無添加草本飲品'], ['49693', '豬腳薑']];
 const fridgeTypes = ['雙趟門', '掩門', '開口', '單門', '不銹鋼', '雪糕櫃', '迷你雪櫃', '蛋糕櫃', '其他'];
 const today = new Date().toISOString().slice(0, 10);
@@ -25,9 +25,9 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <inp
 
 export default function App() {
   const [view, setView] = useState<'audit' | 'records' | 'config'>('audit');
-  const [guide, setGuide] = useState<Record<string, boolean>>({ header: true, cash: true, coupon: false, redeemed: false, product: true, fridge: true });
+  const [guide, setGuide] = useState<Record<string, boolean>>({ header: true, cash: true, coupon: true, redeemed: true, product: true, fridge: true });
   const [basic, setBasic] = useState({ store: '414-美孚', date: today, manager: '', auditor: 'Minky', time: '', staff: '' });
-  const [cash, setCash] = useState({ pos1: '', actual1: '', pos2: '', actual2: '', reason: '' });
+  const [cash, setCash] = useState({ pos1: '', actual1: '', pos2: '', actual2: '', electronicPos1: '', electronicActual1: '', electronicPos2: '', electronicActual2: '', floatA: '3000', floatC: '', safeA: '', safeP1: '', safeP2: '', safeCashbox: '', safeReceipt: '', reason: '' });
   const [coupons, setCoupons] = useState<Row[]>(makeRows(initialCoupons));
   const [redeemed, setRedeemed] = useState<Row[]>(makeRows(initialRedeemed));
   const [productRows, setProductRows] = useState<Row[]>(makeRows(products));
@@ -50,8 +50,11 @@ export default function App() {
     return f.mode === 'chiller' ? outside < 0 || outside > 4 || inside < 0 || inside > 4 : outside > -18 || inside > -18;
   });
   const cashDifference = num(cash.actual1) + num(cash.actual2) - num(cash.pos1) - num(cash.pos2);
-  const cashHasInput = [cash.pos1, cash.actual1, cash.pos2, cash.actual2].some((value) => value !== '');
-  const cashIssue = cashHasInput && cashDifference !== 0;
+  const electronicDifference = num(cash.electronicActual1) + num(cash.electronicActual2) - num(cash.electronicPos1) - num(cash.electronicPos2);
+  const floatDifference = num(cash.floatC) - num(cash.floatA);
+  const safeDifference = num(cash.safeP1) + num(cash.safeP2) + num(cash.safeCashbox) + num(cash.safeReceipt) - num(cash.safeA);
+  const cashHasInput = [cash.pos1, cash.actual1, cash.pos2, cash.actual2, cash.electronicPos1, cash.electronicActual1, cash.electronicPos2, cash.electronicActual2, cash.floatC, cash.safeA, cash.safeP1, cash.safeP2, cash.safeCashbox, cash.safeReceipt].some((value) => value !== '');
+  const cashIssue = cashHasInput && [cashDifference, electronicDifference, floatDifference, safeDifference].some((value) => value !== 0);
   const anomalyCount = rowIssues.length + fridgeIssues.length + (cashIssue ? 1 : 0);
   const draftKey = `patrolflow_draft_${basic.store}_${basic.date}`;
   const draft = useMemo(() => ({ basic, cash, coupons, redeemed, productRows, randomProducts, fridges, followUp, configTypes }), [basic, cash, coupons, redeemed, productRows, randomProducts, fridges, followUp, configTypes]);

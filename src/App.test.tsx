@@ -49,6 +49,7 @@ describe('模板配置中心盤點項目', () => {
     expect(floatRow).toMatch(/<td[^>]*rowSpan="2"[^>]*><span class="fixed-amount">\$3,000<\/span><\/td>/);
     expect(floatRow).toMatch(/<td[^>]*colSpan="2"[^>]*rowSpan="2"[^>]*class="muted-cell">N\/A<\/td>/);
     expect(floatRow).not.toContain('placeholder="銀頭 ($)"');
+    expect(floatRow).not.toContain('<input type="number" value=""/>');
     expect(floatRow).not.toContain('銀頭：');
     expect(floatRow).not.toContain('夾萬：');
     expect(floatRow).toContain('placeholder="P1 ($)"');
@@ -56,7 +57,7 @@ describe('模板配置中心盤點項目', () => {
     expect(floatRow).toContain('placeholder="夾萬 ($)"');
     expect(floatRow).toContain('placeholder="單據 ($)"');
     expect(floatRow).toContain('class="cash-multi-differences"');
-    expect(floatRow).toMatch(/<td rowSpan="2"><input value="".*?<\/td>/);
+    expect(floatRow).toContain('<td rowSpan="2"><input value=""/></td>');
     expect(safeRow).not.toContain('fixed-amount');
     expect(safeRow).not.toContain('muted-cell">N/A');
     expect(safeRow).not.toContain('cash-multi-inputs');

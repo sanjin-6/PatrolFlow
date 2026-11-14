@@ -304,7 +304,6 @@ function CashCountSection({ open, onToggle, cash, setCash, items, customRows, up
         <td colSpan={2} rowSpan={mergeCommonCells ? 2 : undefined} className="muted-cell">N/A</td>
         {mergeCommonCells ? <td colSpan={2} rowSpan={2}>
           <div className="cash-multi-inputs">
-            <Input type="number" value={cash.floatC} onChange={(e) => setCash((current) => ({ ...current, floatC: e.target.value }))} />
             <Input type="number" value={cash.safeP1} onChange={(e) => setCash((current) => ({ ...current, safeP1: e.target.value }))} placeholder="P1 ($)" />
             <Input type="number" value={cash.safeP2} onChange={(e) => setCash((current) => ({ ...current, safeP2: e.target.value }))} placeholder="P2 ($)" />
             <Input type="number" value={cash.safeCashbox} onChange={(e) => setCash((current) => ({ ...current, safeCashbox: e.target.value }))} placeholder="夾萬 ($)" />
@@ -313,7 +312,6 @@ function CashCountSection({ open, onToggle, cash, setCash, items, customRows, up
         </td> : <td colSpan={2}><Input type="number" value={cash.floatC} onChange={(e) => setCash((current) => ({ ...current, floatC: e.target.value }))} /></td>}
         {mergeCommonCells ? <td colSpan={2} rowSpan={2}>
           <div className="cash-multi-differences">
-            <span><span className={`diff ${cash.floatC !== '' && floatDifferenceValue !== 0 ? 'bad' : ''}`}>{cash.floatC === '' ? '' : String(floatDifferenceValue)}</span></span>
             <span><span className={`diff ${safeHasInput && safeDifferenceValue !== 0 ? 'bad' : ''}`}>{safeDifference}</span></span>
           </div>
         </td> : <td colSpan={2}><span className={`diff ${cash.floatC !== '' && floatDifferenceValue !== 0 ? 'bad' : ''}`}>{cash.floatC === '' ? '' : String(floatDifferenceValue)}</span></td>}

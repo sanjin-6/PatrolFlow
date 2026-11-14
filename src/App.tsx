@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatTimeRange, hasTemperatureFailure, type TemperatureStatus } from './auditRules';
+import { formatTimeRange, getSubmitBlockReason, hasTemperatureFailure, type TemperatureStatus } from './auditRules';
 import { checkDatabaseConnection, fetchAuditRecords, saveAuditDraft, submitAuditReport, type AuditRecord } from './reportRecords';
 import TemplateConfig from './TemplateConfig';
 
@@ -200,8 +200,12 @@ export default function App() {
     }
   };
   const submit = async () => {
-    if (!basic.store || !basic.date || !basic.manager || !basic.auditor) { notify('請先完成必填的基本資料'); return; }
-    if ((visibleCashIssue && !cash.reason.trim()) || rowIssues.some((row) => !row.reason.trim()) || visibleCustomCashIssues.some((row) => !row.reason.trim()) || fridgeIssues.length > 0) { notify('請補充差異原因，並跟進雪櫃不合格項目'); return; }
+    const blockReason = getSubmitBlockReason(
+      Boolean(basic.store && basic.date && basic.manager && basic.auditor),
+      fridgeIssues.length > 0,
+    );
+    if (blockReason === 'basic-info') { notify('請先完成必填的基本資料'); return; }
+    if (blockReason === 'fridge-follow-up') { notify('請先跟進雪櫃不合格項目'); return; }
     setSubmitting(true);
     try {
       const savedRecord = await submitAuditReport(dbPayload);

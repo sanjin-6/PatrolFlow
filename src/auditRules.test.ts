@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTimeRange, hasTemperatureFailure, inventoryDifference, requiresReason } from './auditRules';
+import { formatTimeRange, getSubmitBlockReason, hasTemperatureFailure, inventoryDifference } from './auditRules';
 
 describe('巡查计算规则', () => {
   it('按 B + C - A 计算库存差异', () => {
@@ -20,9 +20,9 @@ describe('巡查计算规则', () => {
     expect(hasTemperatureFailure('pass', 'fail')).toBe(true);
   });
 
-  it('差異存在時強制填写原因', () => {
-    expect(requiresReason(0, '')).toBe(false);
-    expect(requiresReason(2, '')).toBe(true);
-    expect(requiresReason(-1, '已复核')).toBe(false);
+  it('差異解釋為選填，不會阻止資料完整且無雪櫃不合格項目的報告提交', () => {
+    expect(getSubmitBlockReason(true, false)).toBeNull();
+    expect(getSubmitBlockReason(false, false)).toBe('basic-info');
+    expect(getSubmitBlockReason(true, true)).toBe('fridge-follow-up');
   });
 });

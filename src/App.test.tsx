@@ -36,6 +36,23 @@ describe('模板配置中心盤點項目', () => {
     expect(rows?.match(/<tr/g)).toHaveLength(6);
   });
 
+  it('銀頭與夾萬項目分行顯示，但共用財務記錄及 POS 欄位', () => {
+    const markup = renderToStaticMarkup(<App />);
+    const table = markup.match(/<div class="table-wrap cash-table-wrap">([\s\S]*?)<\/table>/)?.[1];
+    const bodyRows = table?.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1].match(/<tr[^>]*>[\s\S]*?<\/tr>/g) ?? [];
+    const floatRow = bodyRows.find((row) => row.includes('應有銀頭'));
+    const safeRow = bodyRows.find((row) => row.includes('應有夾萬零用現金'));
+
+    expect(floatRow).toBeDefined();
+    expect(safeRow).toBeDefined();
+    expect(floatRow).toMatch(/<td[^>]*rowSpan="2"[^>]*><span class="fixed-amount">\$3,000<\/span><\/td>/);
+    expect(floatRow).toMatch(/<td[^>]*colSpan="2"[^>]*rowSpan="2"[^>]*class="muted-cell">N\/A<\/td>/);
+    expect(safeRow).not.toContain('fixed-amount');
+    expect(safeRow).not.toContain('muted-cell">N/A');
+    expect(safeRow).toContain('placeholder="P1 ($)"');
+    expect(safeRow).toContain('placeholder="夾萬 ($)"');
+  });
+
   it('提供三類盤點項目的名稱/編號編輯和新增刪除控制', () => {
     const markup = renderToStaticMarkup(<TemplateConfig
       types={[]}

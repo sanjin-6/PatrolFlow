@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { appendAuditRecord, readAuditRecords, reportRecordsStorageKey, saveAuditDraft, type AuditSubmission } from './reportRecords';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchAuditRecords, saveAuditDraft, submitAuditReport, type AuditSubmission } from './reportRecords';
 
 const submission: AuditSubmission = {
   metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: '2026-11-14T00:00:00.000Z' },
@@ -7,67 +7,38 @@ const submission: AuditSubmission = {
   sections: {},
 };
 
-function createStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  };
-}
+afterEach(() => vi.unstubAllGlobals());
 
-describe('歷史巡查報告', () => {
-  it('每次提交新增一筆記錄並將最新日期排在最前', () => {
-    const storage = createStorage();
-    const first = appendAuditRecord(storage, submission);
-    const secondSubmission = { ...submission, audit_report: { ...submission.audit_report, audit_date: '2026-11-15', anomaly_count: 0 } };
-    const records = appendAuditRecord(storage, secondSubmission);
+describe('巡查報告 API', () => {
+  it('以 URL query 取得資料庫歷史記錄', async () => {
+    const records = [{ id: 'report-1', store: '414-美孚' }];
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ records }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
 
-    expect(first).toHaveLength(1);
-    expect(records).toHaveLength(2);
-    expect(records[0]).toMatchObject({ date: '2026-11-15', store: '414-美孚', manager: '陳店長', auditor: 'Minky', inspectionTime: '09:00 至 10:00', staffOnDuty: '阿明 / 3人', count: 0, status: '已完成' });
-    expect(records[1]).toMatchObject({ date: '2026-11-14', count: 2, status: '已完成' });
-    expect(readAuditRecords(storage)).toEqual(records);
+    await expect(fetchAuditRecords('414-美孚')).resolves.toEqual(records);
+    expect(fetchMock).toHaveBeenCalledWith('/api/reports?store=414-%E7%BE%8E%E5%AD%9A', expect.any(Object));
   });
 
-  it('保存草稿後提交時將同店同日期草稿轉為已完成，不重複保留', () => {
-    const storage = createStorage();
-    const draft = saveAuditDraft(storage, submission);
-    const updatedDraft = saveAuditDraft(storage, { ...submission, audit_report: { ...submission.audit_report, store_manager: '新店長' } });
-    const completed = appendAuditRecord(storage, submission);
+  it('將草稿 JSON 傳給資料庫 API', async () => {
+    const record = { id: 'draft-1', status: '草稿' };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ record }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
 
-    expect(draft).toHaveLength(1);
-    expect(updatedDraft).toHaveLength(1);
-    expect(updatedDraft[0]).toMatchObject({ status: '草稿', manager: '新店長' });
-    expect(completed).toHaveLength(1);
-    expect(completed[0]).toMatchObject({ status: '已完成', date: '2026-11-14' });
-    expect(completed[0].payload.audit_report.status).toBe('SUBMITTED');
+    await expect(saveAuditDraft(submission)).resolves.toEqual(record);
+    expect(fetchMock).toHaveBeenCalledWith('/api/reports/drafts', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify(submission),
+    }));
   });
 
-  it('可從舊版記錄的提交內容恢復新增欄位', () => {
-    const storage = createStorage();
-    const legacy = {
-      id: 'legacy',
-      store: '414-美孚',
-      date: '2026-11-14',
-      auditor: 'Minky',
-      count: 0,
-      status: '待跟進',
-      payload: submission,
-    };
-    storage.setItem(reportRecordsStorageKey, JSON.stringify([legacy]));
+  it('將正式提交送到 API，並明確回報資料庫錯誤', async () => {
+    const record = { id: 'complete-1', status: '已完成' };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ record }), { status: 201 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'Database request failed' }), { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
 
-    expect(readAuditRecords(storage)[0]).toMatchObject({
-      manager: '陳店長',
-      inspectionTime: '09:00 至 10:00',
-      staffOnDuty: '阿明 / 3人',
-      status: '已完成',
-    });
-  });
-
-  it('讀取到不合法的本機資料時回報格式錯誤', () => {
-    const storage = createStorage();
-    storage.setItem(reportRecordsStorageKey, JSON.stringify([{ date: '2026-11-14' }]));
-
-    expect(() => readAuditRecords(storage)).toThrow('Stored audit records have an invalid format');
+    await expect(submitAuditReport(submission)).resolves.toEqual(record);
+    await expect(submitAuditReport(submission)).rejects.toThrow('Database request failed');
   });
 });

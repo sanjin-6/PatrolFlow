@@ -121,7 +121,7 @@ describe('歷史巡查報告列表', () => {
         sections: {},
       },
     };
-    const markup = renderToStaticMarkup(<Records records={[record, { ...record, id: 'report-2', status: '草稿' }]} filter="" setFilter={() => {}} onSelect={() => {}} />);
+    const markup = renderToStaticMarkup(<Records records={[record, { ...record, id: 'report-2', status: '草稿' }]} error="" filter="" setFilter={() => {}} onSelect={() => {}} />);
 
     expect(markup).toContain('<th>分店名稱</th><th>巡查日期</th><th>分店負責人</th><th>巡查員姓名</th><th>檢查時間</th><th>當值負責人及人數</th><th>狀態</th><th>操作</th>');
     expect(markup).toContain('2026-11-14');

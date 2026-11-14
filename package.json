@@ -4,21 +4,33 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "concurrently -k -n api,web \"tsx watch server/index.ts\" \"vite\"",
+    "start": "tsx server/index.ts",
+    "db:migrate": "tsx server/migrate.ts",
+    "build": "tsc -b && tsc -p tsconfig.server.json --noEmit && vite build",
     "test": "vitest run",
-    "lint": "tsc -b --pretty false"
+    "lint": "tsc -b --pretty false && tsc -p tsconfig.server.json --noEmit"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
     "react": "latest",
     "react-dom": "latest",
+    "tsx": "^4.23.15",
     "vite": "latest",
     "vitest": "latest"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/supertest": "^7.2.1",
+    "concurrently": "^10.0.7",
+    "supertest": "^7.3.2",
     "typescript": "^5.9.3"
   }
 }

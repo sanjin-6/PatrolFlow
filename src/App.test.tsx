@@ -137,6 +137,10 @@ describe('異常提示', () => {
 
     expect(markup).not.toContain('需要跟進');
     expect(markup).not.toContain('查看異常');
+    expect(markup).not.toContain('處待處理異常');
+    expect(markup).not.toContain('項異常待處理');
+    expect(markup).not.toContain('請完成原因說明後提交');
+    expect(markup).not.toContain('目前沒有異常');
   });
 });
 

@@ -48,7 +48,9 @@ describe('模板配置中心盤點項目', () => {
     expect(safeRow).toBeDefined();
     expect(floatRow).toMatch(/<td[^>]*rowSpan="2"[^>]*><span class="fixed-amount">\$3,000<\/span><\/td>/);
     expect(floatRow).toMatch(/<td[^>]*colSpan="2"[^>]*rowSpan="2"[^>]*class="muted-cell">N\/A<\/td>/);
-    expect(floatRow).toContain('placeholder="銀頭 ($)"');
+    expect(floatRow).not.toContain('placeholder="銀頭 ($)"');
+    expect(floatRow).not.toContain('銀頭：');
+    expect(floatRow).not.toContain('夾萬：');
     expect(floatRow).toContain('placeholder="P1 ($)"');
     expect(floatRow).toContain('placeholder="P2 ($)"');
     expect(floatRow).toContain('placeholder="夾萬 ($)"');

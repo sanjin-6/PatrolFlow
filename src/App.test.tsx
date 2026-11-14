@@ -29,3 +29,27 @@ describe('貨品盤點表', () => {
     expect(table).toContain('aria-label="01 貨品編號"');
   });
 });
+
+describe('雪櫃溫度記錄', () => {
+  it('取消溫控模式及自動狀態，改為逐支溫度計手動判斷並提供單選類型', () => {
+    const markup = renderToStaticMarkup(<App />);
+    const card = markup.match(/<article class="fridge-card">([\s\S]*?)<\/article>/)?.[1];
+
+    expect(card).toBeDefined();
+    expect(card).not.toContain('溫控模式');
+    expect(card).not.toContain('fridge-fail');
+    expect(card).not.toContain('badge pass');
+    expect(card).toContain('aria-label="外置溫度計是否合格"');
+    expect(card).toContain('aria-label="內置溫度計是否合格"');
+    expect(card).toContain('雪櫃類型（單選）');
+    expect(card).toContain('role="group"');
+    expect(card).toContain('aria-pressed="false"');
+    expect(card).toContain('不銹鋼平台');
+    expect(card).toContain('上下門不銹鋼');
+    expect(card).toContain('四門不銹鋼');
+    expect(card).toContain('迷你冰箱');
+    expect(card).toContain('雪房');
+    expect(card).toContain('不銹鋼低溫櫃');
+    expect(card).toContain('單門低溫櫃');
+  });
+});

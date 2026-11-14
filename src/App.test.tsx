@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import App, { Records } from './App';
 import TemplateConfig from './TemplateConfig';
@@ -133,6 +134,15 @@ describe('異常提示', () => {
 
     expect(markup).not.toContain('需要跟進');
     expect(markup).not.toContain('查看異常');
+  });
+});
+
+describe('差異顯示樣式', () => {
+  it('不以紅色背景或文字強調差異項目', () => {
+    const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+
+    expect(styles).toMatch(/\.issue-row\{background:transparent!important\}/);
+    expect(styles).toMatch(/\.diff\.bad\{background:transparent;color:#526d7a!important;padding:0;border-radius:0\}/);
   });
 });
 

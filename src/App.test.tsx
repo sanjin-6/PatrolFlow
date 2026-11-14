@@ -16,10 +16,14 @@ describe('回收優惠券表格', () => {
 });
 
 describe('優惠券及會員卡盤點指引', () => {
-  it('在第一行末尾追加指定文字', () => {
+  it('將指引名稱顯示在卡片頂部，與第一條內容分開', () => {
     const markup = renderToStaticMarkup(<App />);
+    const guidance = markup.match(/<div class="guidance guidance-coupon">([\s\S]*?)<\/div><div class="table-wrap">/)?.[1];
 
-    expect(markup).toContain('列印現存貨量報表，並記錄有關優惠券及會員的POS機數。優惠券及會員卡盤點指引');
+    expect(guidance).toBeDefined();
+    expect(guidance).toContain('優惠券及會員卡盤點指引');
+    expect(guidance).toContain('列印現存貨量報表，並記錄有關優惠券及會員的POS機數。');
+    expect(guidance).not.toContain('POS機數。優惠券及會員卡盤點指引');
   });
 });
 

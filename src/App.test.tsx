@@ -120,6 +120,15 @@ describe('巡查基本資料', () => {
   });
 });
 
+describe('異常提示', () => {
+  it('不顯示需要跟進的橫幅提示', () => {
+    const markup = renderToStaticMarkup(<App />);
+
+    expect(markup).not.toContain('需要跟進');
+    expect(markup).not.toContain('查看異常');
+  });
+});
+
 describe('歷史巡查報告列表', () => {
   it('顯示指定的欄位並呈現已提交報告', () => {
     const record: AuditRecord = {

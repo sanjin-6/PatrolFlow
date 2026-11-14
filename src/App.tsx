@@ -228,9 +228,9 @@ export default function App() {
   };
 
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><div className="brand-mark">▤</div><div><div className="brand-name">門舖突擊巡查記錄報告</div><div className="brand-sub">連鎖門店審計・指引就位與動態資料交互 <span>SCHEMA v2026.11</span></div></div></div><nav><button className={view === 'audit' ? 'active' : ''} onClick={() => setView('audit')}>▤ 巡查填寫表單</button><button className={view === 'config' ? 'active' : ''} onClick={() => setView('config')}>⚙ Schema 動態配置</button><button className={view === 'records' ? 'active' : ''} onClick={() => setView('records')}>▦ 歷史台帳</button></nav><button className="payload-button" onClick={() => setShowPayload(true)}>▣ 預覽 PostgreSQL JSONB</button><div className="top-status"><i />{databaseStatus === 'connected' ? 'PostgreSQL 已連接' : databaseStatus === 'connecting' ? '資料庫連接中' : '資料庫未連接'}</div></header>
+    <header className="topbar"><div className="brand"><div className="brand-mark">▤</div><div><div className="brand-name">門舖突擊巡查記錄報告</div></div></div><nav><button className={view === 'audit' ? 'active' : ''} onClick={() => setView('audit')}>▤ 巡查填寫表單</button><button className={view === 'config' ? 'active' : ''} onClick={() => setView('config')}>⚙ Schema 動態配置</button><button className={view === 'records' ? 'active' : ''} onClick={() => setView('records')}>▦ 歷史台帳</button></nav><button className="payload-button" onClick={() => setShowPayload(true)}>▣ 預覽 PostgreSQL JSONB</button><div className="top-status"><i />{databaseStatus === 'connected' ? 'PostgreSQL 已連接' : databaseStatus === 'connecting' ? '資料庫連接中' : '資料庫未連接'}</div></header>
     {view === 'audit' && <>
-      <div className="hero"><div><div className="kicker">STORE SURPRISE AUDIT / 新增巡查</div><h1>門舖突擊巡查<span>記錄報告</span></h1><p>現場逐項盤點，系統自動計算差異並即時標記風險。</p></div><div className="hero-meta"><div className="template-chip">◈ 模板版本 <strong>2026.11</strong></div></div></div>
+      <div className="hero audit-hero"><div><h1>門舖突擊巡查<span>記錄報告</span></h1><p>現場逐項盤點，系統自動計算差異並即時標記風險。</p></div><div className="hero-meta"><div className="template-chip">◈ 模板版本 <strong>2026.11</strong></div></div></div>
       <main className="content">
         <Section eyebrow="" title="">
           <div className="form-part-heading"><span>（第一部）</span><strong>現金、優惠券及會員卡、回收優惠券盤查</strong></div>

@@ -144,6 +144,17 @@ describe('異常提示', () => {
   });
 });
 
+describe('巡查頁面標題', () => {
+  it('標題置中並移除上方兩行小字', () => {
+    const markup = renderToStaticMarkup(<App />);
+
+    expect(markup).toContain('class="hero audit-hero"');
+    expect(markup).toContain('門舖突擊巡查');
+    expect(markup).not.toContain('STORE SURPRISE AUDIT');
+    expect(markup).not.toContain('連鎖門店審計');
+  });
+});
+
 describe('差異顯示樣式', () => {
   it('不以紅色背景或文字強調差異項目', () => {
     const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');

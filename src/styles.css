@@ -9,5 +9,9 @@
 .cash-multi-differences{display:grid;gap:6px}
 .cash-multi-differences>span{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cash-shared-na{text-align:center}
+.hero.audit-hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:24px 0 28px}
+.hero.audit-hero>div:first-child{grid-column:2}
+.hero.audit-hero .hero-meta{grid-column:3;grid-row:1;justify-self:end}
+@media(max-width:900px){.hero.audit-hero{grid-template-columns:1fr}.hero.audit-hero>div:first-child{grid-column:1}.hero.audit-hero .hero-meta{grid-column:1;grid-row:2;justify-self:center;margin-top:12px}}
 .issue-row{background:transparent!important}
 .diff.bad{background:transparent;color:#526d7a!important;padding:0;border-radius:0}

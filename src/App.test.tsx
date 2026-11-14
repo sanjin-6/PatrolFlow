@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import App from './App';
+import TemplateConfig from './TemplateConfig';
 
 describe('回收優惠券表格', () => {
   it('移除貨品編號欄及其輸入框，並保留後續欄位對齊', () => {
@@ -12,6 +13,57 @@ describe('回收優惠券表格', () => {
     expect(table).not.toContain('value="SRV0100"');
     expect(table).toContain('<th colSpan="2"></th>');
     expect(table).toContain('回收優惠券');
+  });
+});
+
+describe('模板配置中心盤點項目', () => {
+  it('以模板配置的盤點項目清單渲染現金表格', () => {
+    const markup = renderToStaticMarkup(<App />);
+    const rows = markup.match(/<div class="table-wrap cash-table-wrap">([\s\S]*?)<\/table>/)?.[1];
+
+    expect(rows).toBeDefined();
+    expect(rows).toContain('記錄實盤收銀機現金');
+    expect(rows).toContain('信用卡單(VISA及MASTER)');
+    expect(rows).toContain('應有銀頭');
+    expect(rows).toContain('應有夾萬零用現金');
+    expect(rows?.match(/<tr/g)).toHaveLength(6);
+  });
+
+  it('提供三類盤點項目的名稱/編號編輯和新增刪除控制', () => {
+    const markup = renderToStaticMarkup(<TemplateConfig
+      types={[]}
+      setTypes={() => {}}
+      newType=""
+      setNewType={() => {}}
+      notify={() => {}}
+      cashItems={[{ id: 'cash', label: '現金項目' }]}
+      setCashItems={() => {}}
+      onAddCashItem={() => {}}
+      onRemoveCashItem={() => {}}
+      coupons={[{ name: '會員卡', code: 'EE0001' }]}
+      redeemed={[{ name: '回收券', code: 'SRV0001' }]}
+      onAddCoupon={() => {}}
+      onAddRedeemed={() => {}}
+      onRemoveCoupon={() => {}}
+      onRemoveRedeemed={() => {}}
+      onChangeCoupon={() => {}}
+      onChangeRedeemed={() => {}}
+    />);
+
+    expect(markup).toContain('現金盤點項目');
+    expect(markup).toContain('現金項目');
+    expect(markup).toContain('優惠券及會員卡項目');
+    expect(markup).toContain('會員卡');
+    expect(markup).toContain('EE0001');
+    expect(markup).toContain('回收優惠券項目');
+    expect(markup).toContain('回收券');
+    expect(markup).toContain('SRV0001');
+    expect(markup).toContain('新增現金盤點項目');
+    expect(markup).toContain('新增優惠券及會員卡項目');
+    expect(markup).toContain('新增回收優惠券項目');
+    expect(markup).toContain('刪除現金盤點項目 1');
+    expect(markup).toContain('刪除優惠券及會員卡項目 1');
+    expect(markup).toContain('刪除回收優惠券項目 1');
   });
 });
 

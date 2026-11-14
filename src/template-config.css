@@ -1,0 +1,27 @@
+.template-row-list {
+  grid-template-columns: 1fr;
+  margin-bottom: 14px;
+}
+
+.template-row-list > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.template-row-list input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #d5e2e7;
+  border-radius: 6px;
+  background: #fbfdfe;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.template-row-list button {
+  flex: 0 0 auto;
+  float: none;
+}

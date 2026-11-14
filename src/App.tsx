@@ -301,7 +301,7 @@ function CashCountSection({ open, onToggle, cash, setCash, items, customRows, up
         <td className="index">{String(index + 1).padStart(2, '0')}</td>
         <td><b>{item.label}</b></td>
         <td rowSpan={mergeCommonCells ? 2 : undefined}><span className="fixed-amount">$3,000</span></td>
-        <td colSpan={2} rowSpan={mergeCommonCells ? 2 : undefined} className="muted-cell">N/A</td>
+        <td colSpan={2} rowSpan={mergeCommonCells ? 2 : undefined} className={mergeCommonCells ? 'muted-cell cash-shared-na' : 'muted-cell'}>N/A</td>
         {mergeCommonCells ? <td colSpan={2} rowSpan={2}>
           <div className="cash-multi-inputs">
             <Input type="number" value={cash.safeP1} onChange={(e) => setCash((current) => ({ ...current, safeP1: e.target.value }))} placeholder="P1 ($)" />

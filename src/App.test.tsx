@@ -155,6 +155,14 @@ describe('巡查頁面標題', () => {
   });
 });
 
+describe('品牌名稱', () => {
+  it('在導覽列顯示 PatrolFlow', () => {
+    const markup = renderToStaticMarkup(<App />);
+
+    expect(markup).toContain('<div class="brand-name">PatrolFlow</div>');
+  });
+});
+
 describe('差異顯示樣式', () => {
   it('不以紅色背景或文字強調差異項目', () => {
     const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');

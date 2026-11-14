@@ -3,7 +3,7 @@ import { appendAuditRecord, readAuditRecords, reportRecordsStorageKey, type Audi
 
 const submission: AuditSubmission = {
   metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: '2026-11-14T00:00:00.000Z' },
-  audit_report: { store_code: '414-美孚', audit_date: '2026-11-14', auditor_name: 'Minky', anomaly_count: 2, status: 'SUBMITTED' },
+  audit_report: { store_code: '414-美孚', audit_date: '2026-11-14', store_manager: '陳店長', auditor_name: 'Minky', audit_time_range: '09:00 至 10:00', staff_on_duty: '阿明 / 3人', anomaly_count: 2, status: 'SUBMITTED' },
   sections: {},
 };
 
@@ -24,9 +24,29 @@ describe('歷史巡查報告', () => {
 
     expect(first).toHaveLength(1);
     expect(records).toHaveLength(2);
-    expect(records[0]).toMatchObject({ date: '2026-11-15', store: '414-美孚', auditor: 'Minky', count: 0, status: '已完成' });
+    expect(records[0]).toMatchObject({ date: '2026-11-15', store: '414-美孚', manager: '陳店長', auditor: 'Minky', inspectionTime: '09:00 至 10:00', staffOnDuty: '阿明 / 3人', count: 0, status: '已完成' });
     expect(records[1]).toMatchObject({ date: '2026-11-14', count: 2, status: '待跟進' });
     expect(readAuditRecords(storage)).toEqual(records);
+  });
+
+  it('可從舊版記錄的提交內容恢復新增欄位', () => {
+    const storage = createStorage();
+    const legacy = {
+      id: 'legacy',
+      store: '414-美孚',
+      date: '2026-11-14',
+      auditor: 'Minky',
+      count: 0,
+      status: '已完成',
+      payload: submission,
+    };
+    storage.setItem(reportRecordsStorageKey, JSON.stringify([legacy]));
+
+    expect(readAuditRecords(storage)[0]).toMatchObject({
+      manager: '陳店長',
+      inspectionTime: '09:00 至 10:00',
+      staffOnDuty: '阿明 / 3人',
+    });
   });
 
   it('讀取到不合法的本機資料時回報格式錯誤', () => {

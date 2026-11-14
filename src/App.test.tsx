@@ -110,21 +110,26 @@ describe('歷史巡查報告列表', () => {
       store: '414-美孚',
       date: '2026-11-14',
       auditor: 'Minky',
+      manager: '陳店長',
+      inspectionTime: '09:00 至 10:00',
+      staffOnDuty: '阿明 / 3人',
       count: 1,
       status: '待跟進',
       payload: {
         metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: '2026-11-14T00:00:00.000Z' },
-        audit_report: { store_code: '414-美孚', audit_date: '2026-11-14', auditor_name: 'Minky', anomaly_count: 1, status: 'SUBMITTED' },
+        audit_report: { store_code: '414-美孚', audit_date: '2026-11-14', store_manager: '陳店長', auditor_name: 'Minky', audit_time_range: '09:00 至 10:00', staff_on_duty: '阿明 / 3人', anomaly_count: 1, status: 'SUBMITTED' },
         sections: {},
       },
     };
     const markup = renderToStaticMarkup(<Records records={[record]} filter="" setFilter={() => {}} onSelect={() => {}} />);
 
-    expect(markup).toContain('<th>巡查日期</th><th>分店</th><th>巡查員</th><th>異常項</th><th>狀態</th><th>操作</th>');
+    expect(markup).toContain('<th>分店名稱</th><th>巡查日期</th><th>分店負責人</th><th>巡查員姓名</th><th>檢查時間</th><th>當值負責人及人數</th><th>狀態</th><th>操作</th>');
     expect(markup).toContain('2026-11-14');
     expect(markup).toContain('414-美孚');
     expect(markup).toContain('Minky');
-    expect(markup).toContain('1 項');
+    expect(markup).toContain('陳店長');
+    expect(markup).toContain('09:00 至 10:00');
+    expect(markup).toContain('阿明 / 3人');
     expect(markup).toContain('待跟進');
   });
 });

@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import App from './App';
+import App, { Records } from './App';
 import TemplateConfig from './TemplateConfig';
+import type { AuditRecord } from './reportRecords';
 
 describe('回收優惠券表格', () => {
   it('移除貨品編號欄及其輸入框，並保留後續欄位對齊', () => {
@@ -99,6 +100,32 @@ describe('巡查基本資料', () => {
     expect(markup).toContain('<datalist id="suggestions-manager">');
     expect(markup).toContain('<datalist id="suggestions-auditor">');
     expect(markup).toContain('<datalist id="suggestions-staff">');
+  });
+});
+
+describe('歷史巡查報告列表', () => {
+  it('顯示指定的欄位並呈現已提交報告', () => {
+    const record: AuditRecord = {
+      id: 'report-1',
+      store: '414-美孚',
+      date: '2026-11-14',
+      auditor: 'Minky',
+      count: 1,
+      status: '待跟進',
+      payload: {
+        metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: '2026-11-14T00:00:00.000Z' },
+        audit_report: { store_code: '414-美孚', audit_date: '2026-11-14', auditor_name: 'Minky', anomaly_count: 1, status: 'SUBMITTED' },
+        sections: {},
+      },
+    };
+    const markup = renderToStaticMarkup(<Records records={[record]} filter="" setFilter={() => {}} onSelect={() => {}} />);
+
+    expect(markup).toContain('<th>巡查日期</th><th>分店</th><th>巡查員</th><th>異常項</th><th>狀態</th><th>操作</th>');
+    expect(markup).toContain('2026-11-14');
+    expect(markup).toContain('414-美孚');
+    expect(markup).toContain('Minky');
+    expect(markup).toContain('1 項');
+    expect(markup).toContain('待跟進');
   });
 });
 

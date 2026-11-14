@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { appendAuditRecord, readAuditRecords, reportRecordsStorageKey, type AuditSubmission } from './reportRecords';
+
+const submission: AuditSubmission = {
+  metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: '2026-11-14T00:00:00.000Z' },
+  audit_report: { store_code: '414-美孚', audit_date: '2026-11-14', auditor_name: 'Minky', anomaly_count: 2, status: 'SUBMITTED' },
+  sections: {},
+};
+
+function createStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+  };
+}
+
+describe('歷史巡查報告', () => {
+  it('每次提交新增一筆記錄並將最新日期排在最前', () => {
+    const storage = createStorage();
+    const first = appendAuditRecord(storage, submission);
+    const secondSubmission = { ...submission, audit_report: { ...submission.audit_report, audit_date: '2026-11-15', anomaly_count: 0 } };
+    const records = appendAuditRecord(storage, secondSubmission);
+
+    expect(first).toHaveLength(1);
+    expect(records).toHaveLength(2);
+    expect(records[0]).toMatchObject({ date: '2026-11-15', store: '414-美孚', auditor: 'Minky', count: 0, status: '已完成' });
+    expect(records[1]).toMatchObject({ date: '2026-11-14', count: 2, status: '待跟進' });
+    expect(readAuditRecords(storage)).toEqual(records);
+  });
+
+  it('讀取到不合法的本機資料時回報格式錯誤', () => {
+    const storage = createStorage();
+    storage.setItem(reportRecordsStorageKey, JSON.stringify([{ date: '2026-11-14' }]));
+
+    expect(() => readAuditRecords(storage)).toThrow('Stored audit records have an invalid format');
+  });
+});

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatTimeRange, hasTemperatureFailure, type TemperatureStatus } from './auditRules';
+import { appendAuditRecord, readAuditRecords, type AuditRecord } from './reportRecords';
 import TemplateConfig from './TemplateConfig';
 
 type Row = { code: string; name: string; a: string; b: string; c: string; reason: string };
@@ -68,6 +69,8 @@ export default function App() {
   const [fridges, setFridges] = useState<Fridge[]>([{ id: 1, location: '舖面雪櫃', asset: '', type: '', outside: '', outsideStatus: '', inside: '', insideStatus: '', note: '' }]);
   const [followUp, setFollowUp] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [records, setRecords] = useState<AuditRecord[]>([]);
+  const [selectedRecord, setSelectedRecord] = useState<AuditRecord | null>(null);
   const [showPayload, setShowPayload] = useState(false);
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [toast, setToast] = useState('');
@@ -107,6 +110,14 @@ export default function App() {
     const saved = localStorage.getItem(draftKey);
     if (saved) setToast('已找到本機草稿，繼續編輯即可恢復內容');
   }, [draftKey]);
+  useEffect(() => {
+    try {
+      setRecords(readAuditRecords(localStorage));
+    } catch (error) {
+      console.error('Unable to load saved audit records', error);
+      setToast('無法讀取歷史巡查報告');
+    }
+  }, []);
   useEffect(() => { const timer = window.setTimeout(() => localStorage.setItem(draftKey, JSON.stringify(draft)), 500); return () => window.clearTimeout(timer); }, [draft, draftKey]);
   useEffect(() => {
     try {
@@ -157,7 +168,27 @@ export default function App() {
     setFieldSuggestions((current) => ({ ...current, [field]: [trimmed, ...current[field].filter((item) => item !== trimmed)].slice(0, 20) }));
   };
   const updateCustomCashRow = (id: string, field: keyof Omit<CustomCashRow, 'id'>, value: string) => setCustomCashRows((rows) => rows.map((row) => row.id === id ? { ...row, [field]: value } : row));
-  const submit = () => { if (!basic.store || !basic.date || !basic.manager || !basic.auditor) { notify('請先完成必填的基本資料'); return; } if ((visibleCashIssue && !cash.reason.trim()) || rowIssues.some((row) => !row.reason.trim()) || visibleCustomCashIssues.some((row) => !row.reason.trim()) || fridgeIssues.length > 0) { notify('請補充差異原因，並跟進雪櫃不合格項目'); return; } setSubmitted(true); localStorage.removeItem(draftKey); notify('巡查報告已提交，模板版本 2026.11 已鎖定'); };
+  const submit = () => {
+    if (!basic.store || !basic.date || !basic.manager || !basic.auditor) { notify('請先完成必填的基本資料'); return; }
+    if ((visibleCashIssue && !cash.reason.trim()) || rowIssues.some((row) => !row.reason.trim()) || visibleCustomCashIssues.some((row) => !row.reason.trim()) || fridgeIssues.length > 0) { notify('請補充差異原因，並跟進雪櫃不合格項目'); return; }
+    let updatedRecords: AuditRecord[];
+    try {
+      updatedRecords = appendAuditRecord(localStorage, dbPayload);
+    } catch (error) {
+      console.error('Unable to save submitted audit report', error);
+      notify('巡查報告保存失敗，請檢查瀏覽器儲存空間後重試');
+      return;
+    }
+    setRecords(updatedRecords);
+    try {
+      localStorage.removeItem(draftKey);
+    } catch (error) {
+      console.error('Unable to remove submitted audit draft', error);
+      notify('報告已保存，但草稿未能清除');
+    }
+    setSubmitted(true);
+    notify('巡查報告已提交，模板版本 2026.11 已鎖定');
+  };
 
   return <div className="app-shell">
     <header className="topbar"><div className="brand"><div className="brand-mark">▤</div><div><div className="brand-name">門舖突擊巡查記錄報告</div><div className="brand-sub">連鎖門店審計・指引就位與動態資料交互 <span>SCHEMA v2026.11</span></div></div></div><nav><button className={view === 'audit' ? 'active' : ''} onClick={() => setView('audit')}>▤ 巡查填寫表單</button><button className={view === 'config' ? 'active' : ''} onClick={() => setView('config')}>⚙ Schema 動態配置</button><button className={view === 'records' ? 'active' : ''} onClick={() => setView('records')}>▦ 歷史台帳</button></nav><button className="payload-button" onClick={() => setShowPayload(true)}>▣ 預覽 PostgreSQL JSONB</button><div className="top-status"><i /> 離線草稿已開啟</div></header>
@@ -193,9 +224,10 @@ export default function App() {
         <Section eyebrow="" title="" action={<button className="button secondary" onClick={() => setFridges([...fridges, { id: Date.now(), location: '舖面雪櫃', asset: '', type: '', outside: '', outsideStatus: '', inside: '', insideStatus: '', note: '' }])}>＋ 新增雪櫃記錄</button>}><Guidance open={guide.fridge} onToggle={() => toggle('fridge')} tone="fridge" title="雪櫃溫度"><p>請記錄雪櫃外置及內置溫度計的讀數，並依照適用標準手動選擇合格或不合格。</p></Guidance><div className="fridge-grid">{fridges.map((f, index) => <FridgeCard key={f.id} fridge={f} index={index} types={configTypes} onChange={(next) => setFridges(fridges.map((item) => item.id === f.id ? next : item))} onDelete={() => setFridges(fridges.filter((item) => item.id !== f.id))} />)}</div></Section>
       </main><footer className="actionbar"><div><span className={anomalyCount ? 'status-dot warning' : 'status-dot'} />{anomalyCount ? <><b>{anomalyCount} 項異常待處理</b><small>請完成原因說明後提交</small></> : <><b>目前沒有異常</b><small>所有已填項目符合標準</small></>}</div><div className="actions"><button className="button ghost" onClick={() => { localStorage.setItem(draftKey, JSON.stringify(draft)); notify('草稿已暫存於本機'); }}>暫存草稿</button><button className="button ghost" onClick={() => setShowPayload(true)}>查看入庫 JSONB</button><button className="button primary" onClick={submit}>提交巡查報告　→</button></div></footer>
     </>}
-    {view === 'records' && <Records filter={storeFilter} setFilter={setStoreFilter} />}
+    {view === 'records' && <Records records={records} filter={storeFilter} setFilter={setStoreFilter} onSelect={setSelectedRecord} />}
     {view === 'config' && <TemplateConfig types={configTypes} setTypes={setConfigTypes} newType={newType} setNewType={setNewType} notify={notify} cashItems={cashItems} setCashItems={setCashItems} onAddCashItem={addCashItem} onRemoveCashItem={removeCashItem} coupons={coupons} redeemed={redeemed} onAddCoupon={() => setCoupons((rows) => [...rows, { code: '', name: '', a: '', b: '', c: '', reason: '' }])} onAddRedeemed={() => setRedeemed((rows) => [...rows, { code: '', name: '', a: '', b: '', c: '', reason: '', posP1: '', posP2: '', actualP1: '', actualP2: '' }])} onRemoveCoupon={(index) => setCoupons((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} onRemoveRedeemed={(index) => setRedeemed((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} onChangeCoupon={(index, field, value) => setCoupons((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row))} onChangeRedeemed={(index, field, value) => setRedeemed((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row))} />}
     {showPayload && <div className="modal-backdrop"><div className="modal payload-modal"><div className="modal-title"><h2>PostgreSQL JSONB 入庫 Payload</h2><button className="modal-close" onClick={() => setShowPayload(false)}>×</button></div><pre>{JSON.stringify(dbPayload, null, 2)}</pre><div className="modal-actions"><button className="button primary" onClick={copyPayload}>{copiedPayload ? '已複製 JSON' : '複製 Payload'}</button><button className="button ghost" onClick={() => setShowPayload(false)}>關閉</button></div></div></div>}
+    {selectedRecord && <div className="modal-backdrop"><div className="modal payload-modal"><div className="modal-title"><h2>巡查報告詳情</h2><button className="modal-close" onClick={() => setSelectedRecord(null)}>×</button></div><p>{selectedRecord.date}　{selectedRecord.store}　{selectedRecord.auditor}</p><pre>{JSON.stringify(selectedRecord.payload, null, 2)}</pre><div className="modal-actions"><button className="button ghost" onClick={() => setSelectedRecord(null)}>關閉</button></div></div></div>}
     {submitted && <div className="modal-backdrop"><div className="modal success-modal"><div className="success-icon">✓</div><h2>報告已成功提交</h2><p>巡查資料已按模板版本 2026.11 保存，後續可在歷史台帳查閱。</p><button className="button primary" onClick={() => setSubmitted(false)}>完成</button></div></div>}
     {toast && <div className="toast">{toast}</div>}
   </div>;
@@ -247,5 +279,10 @@ function FridgeCard({ fridge, index, types, onChange, onDelete }: { fridge: Frid
   return <article className="fridge-card"><div className="card-top"><span className="card-no">0{index + 1}</span><select aria-label="雪櫃位置" value={fridge.location} onChange={(e) => onChange({ ...fridge, location: e.target.value })}><option>舖面雪櫃</option><option>後倉雪櫃</option></select></div><Field label="固定資產編號"><Input value={fridge.asset} onChange={(e) => onChange({ ...fridge, asset: e.target.value })} placeholder="如 162" /></Field><div className="tag-field"><span>雪櫃類型（單選）</span><div role="group" aria-label="雪櫃類型">{types.map((type) => <button type="button" aria-pressed={fridge.type === type} className={fridge.type === type ? 'selected' : ''} key={type} onClick={() => onChange({ ...fridge, type })}>{type}</button>)}</div></div><div className="form-grid two"><Field label="外置溫度計 (°C)"><Input type="number" step="0.1" value={fridge.outside} onChange={(e) => onChange({ ...fridge, outside: e.target.value })} placeholder="0.0" />{statusOptions('外置溫度計', fridge.outsideStatus, (outsideStatus) => onChange({ ...fridge, outsideStatus }))}</Field><Field label="內置溫度計 (°C)"><Input type="number" step="0.1" value={fridge.inside} onChange={(e) => onChange({ ...fridge, inside: e.target.value })} placeholder="0.0" />{statusOptions('內置溫度計', fridge.insideStatus, (insideStatus) => onChange({ ...fridge, insideStatus }))}</Field></div><div className="card-foot"><Input value={fridge.note} onChange={(e) => onChange({ ...fridge, note: e.target.value })} placeholder="備註..." /><button className="delete" onClick={onDelete}>刪除</button></div></article>;
 }
 
-function Records({ filter, setFilter }: { filter: string; setFilter: (value: string) => void }) { const records = [{ store: '414-美孚', date: '2026-11-13', auditor: 'Minky', count: 3, status: '待跟進' }, { store: '208-太古城', date: '2026-11-12', auditor: '陳大文', count: 0, status: '已完成' }, { store: '119-沙田中心', date: '2026-11-11', auditor: 'Minky', count: 1, status: '待跟進' }].filter((r) => r.store.includes(filter)); return <main className="content standalone"><div className="page-heading"><div><div className="kicker">REPORT LEDGER / 巡查台帳</div><h1>歷史巡查<span>報告</span></h1><p>按分店、日期及異常狀態追蹤已提交的巡查記錄。</p></div><button className="button primary">匯出報表 ↓</button></div><div className="filterbar"><Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="搜尋分店..." /><select><option>全部狀態</option><option>只看異常</option></select><span>{records.length} 份報告</span></div><div className="panel table-wrap"><table><thead><tr><th>巡查日期</th><th>分店</th><th>巡查員</th><th>異常項</th><th>狀態</th><th>操作</th></tr></thead><tbody>{records.map((record) => <tr key={record.date + record.store}><td>{record.date}</td><td><b>{record.store}</b></td><td>{record.auditor}</td><td><span className={record.count ? 'text-danger' : 'text-success'}>{record.count} 項</span></td><td><span className={`status-pill ${record.count ? 'warning' : 'success'}`}>{record.status}</span></td><td><button className="link-button">查看詳情 →</button></td></tr>)}</tbody></table></div></main>; }
+export function Records({ records, filter, setFilter, onSelect }: { records: AuditRecord[]; filter: string; setFilter: (value: string) => void; onSelect: (record: AuditRecord) => void }) {
+  const [statusFilter, setStatusFilter] = useState('');
+  const filteredRecords = records.filter((record) => record.store.includes(filter)
+    && (!statusFilter || (statusFilter === 'anomaly' ? record.count > 0 : record.count === 0)));
+  return <main className="content standalone"><div className="page-heading"><div><div className="kicker">REPORT LEDGER / 巡查台帳</div><h1>歷史巡查<span>報告</span></h1><p>按分店、日期及異常狀態追蹤已提交的巡查記錄。</p></div><button className="button primary">匯出報表 ↓</button></div><div className="filterbar"><Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="搜尋分店..." /><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option value="">全部狀態</option><option value="anomaly">只看異常</option><option value="complete">只看已完成</option></select><span>{filteredRecords.length} 份報告</span></div><div className="panel table-wrap"><table><thead><tr><th>巡查日期</th><th>分店</th><th>巡查員</th><th>異常項</th><th>狀態</th><th>操作</th></tr></thead><tbody>{filteredRecords.length ? filteredRecords.map((record) => <tr key={record.id}><td>{record.date}</td><td><b>{record.store}</b></td><td>{record.auditor}</td><td><span className={record.count ? 'text-danger' : 'text-success'}>{record.count} 項</span></td><td><span className={`status-pill ${record.count ? 'warning' : 'success'}`}>{record.status}</span></td><td><button className="link-button" onClick={() => onSelect(record)}>查看詳情 →</button></td></tr>) : <tr><td colSpan={6} className="muted-cell">尚未提交巡查記錄</td></tr>}</tbody></table></div></main>;
+}
 function Config({ types, setTypes, newType, setNewType, notify }: { types: string[]; setTypes: (types: string[]) => void; newType: string; setNewType: (value: string) => void; notify: (message: string) => void }) { return <main className="content standalone"><div className="page-heading"><div><div className="kicker">SCHEMA CENTER / 配置中心</div><h1>模板配置<span>中心</span></h1><p>修改配置即更新表单选项，历史报告继续绑定原模板版本。</p></div><div className="template-chip">◈ 當前版本 <strong>2026.11</strong></div></div><div className="config-grid"><section className="panel"><div className="section-title"><div><div className="eyebrow">CONFIG / 01</div><h2>雪櫃類型選項</h2></div><span className="count">{types.length} 個選項</span></div><div className="add-type"><Input value={newType} onChange={(e) => setNewType(e.target.value)} placeholder="輸入新類型..." /><button className="button primary" onClick={() => { if (newType.trim()) { setTypes([...types, newType.trim()]); setNewType(''); notify('已新增選項，尚未發布新模板'); } }}>新增</button></div><div className="type-list">{types.map((type) => <div key={type}><span>◈</span>{type}<button onClick={() => setTypes(types.filter((item) => item !== type))}>×</button></div>)}</div></section><section className="panel version-panel"><div className="eyebrow">VERSION CONTROL</div><h2>發布模板版本</h2><p>發布後，新巡查將使用新配置；已提交報告會保留原版本，確保資料可追溯。</p><div className="version-row"><span>草稿變更</span><b>未發布</b></div><button className="button primary wide-button" onClick={() => notify('模板已發布為 2026.12')}>發布新版本　→</button></section></div></main>; }

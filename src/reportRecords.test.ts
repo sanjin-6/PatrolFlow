@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendAuditRecord, readAuditRecords, reportRecordsStorageKey, type AuditSubmission } from './reportRecords';
+import { appendAuditRecord, readAuditRecords, reportRecordsStorageKey, saveAuditDraft, type AuditSubmission } from './reportRecords';
 
 const submission: AuditSubmission = {
   metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: '2026-11-14T00:00:00.000Z' },
@@ -25,8 +25,22 @@ describe('歷史巡查報告', () => {
     expect(first).toHaveLength(1);
     expect(records).toHaveLength(2);
     expect(records[0]).toMatchObject({ date: '2026-11-15', store: '414-美孚', manager: '陳店長', auditor: 'Minky', inspectionTime: '09:00 至 10:00', staffOnDuty: '阿明 / 3人', count: 0, status: '已完成' });
-    expect(records[1]).toMatchObject({ date: '2026-11-14', count: 2, status: '待跟進' });
+    expect(records[1]).toMatchObject({ date: '2026-11-14', count: 2, status: '已完成' });
     expect(readAuditRecords(storage)).toEqual(records);
+  });
+
+  it('保存草稿後提交時將同店同日期草稿轉為已完成，不重複保留', () => {
+    const storage = createStorage();
+    const draft = saveAuditDraft(storage, submission);
+    const updatedDraft = saveAuditDraft(storage, { ...submission, audit_report: { ...submission.audit_report, store_manager: '新店長' } });
+    const completed = appendAuditRecord(storage, submission);
+
+    expect(draft).toHaveLength(1);
+    expect(updatedDraft).toHaveLength(1);
+    expect(updatedDraft[0]).toMatchObject({ status: '草稿', manager: '新店長' });
+    expect(completed).toHaveLength(1);
+    expect(completed[0]).toMatchObject({ status: '已完成', date: '2026-11-14' });
+    expect(completed[0].payload.audit_report.status).toBe('SUBMITTED');
   });
 
   it('可從舊版記錄的提交內容恢復新增欄位', () => {
@@ -37,7 +51,7 @@ describe('歷史巡查報告', () => {
       date: '2026-11-14',
       auditor: 'Minky',
       count: 0,
-      status: '已完成',
+      status: '待跟進',
       payload: submission,
     };
     storage.setItem(reportRecordsStorageKey, JSON.stringify([legacy]));
@@ -46,6 +60,7 @@ describe('歷史巡查報告', () => {
       manager: '陳店長',
       inspectionTime: '09:00 至 10:00',
       staffOnDuty: '阿明 / 3人',
+      status: '已完成',
     });
   });
 

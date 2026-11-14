@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTimeRange, getSubmitBlockReason, hasTemperatureFailure, inventoryDifference } from './auditRules';
+import { formatTimeRange, getSubmitBlockReason, hasTemperatureFailure, inventoryDifference, isTimeRangeValid } from './auditRules';
 
 describe('巡查计算规则', () => {
   it('按 B + C - A 计算库存差异', () => {
@@ -11,6 +11,14 @@ describe('巡查计算规则', () => {
     expect(formatTimeRange('13:45', '14:35')).toBe('13:45 至 14:35');
     expect(formatTimeRange('', '14:35')).toBe('14:35');
     expect(formatTimeRange('', '')).toBe('');
+  });
+
+  it('檢查結束時間不可早於開始時間', () => {
+    expect(isTimeRangeValid('15:17', '17:22')).toBe(true);
+    expect(isTimeRangeValid('15:17', '15:17')).toBe(true);
+    expect(isTimeRangeValid('17:22', '15:17')).toBe(false);
+    expect(isTimeRangeValid('', '15:17')).toBe(true);
+    expect(isTimeRangeValid('15:17', '')).toBe(true);
   });
 
   it('只按使用者手動選擇標記不合格溫度', () => {

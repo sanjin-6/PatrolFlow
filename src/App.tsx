@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatTimeRange, getSubmitBlockReason, hasTemperatureFailure, type TemperatureStatus } from './auditRules';
+import { formatTimeRange, getSubmitBlockReason, hasTemperatureFailure, isTimeRangeValid, type TemperatureStatus } from './auditRules';
 import { checkDatabaseConnection, fetchAuditRecords, saveAuditDraft, submitAuditReport, type AuditRecord } from './reportRecords';
 import TemplateConfig from './TemplateConfig';
 
@@ -202,6 +202,7 @@ export default function App() {
   const submit = async () => {
     const blockReason = getSubmitBlockReason(Boolean(basic.store && basic.date && basic.manager && basic.auditor));
     if (blockReason === 'basic-info') { notify('請先完成必填的基本資料'); return; }
+    if (!isTimeRangeValid(basic.timeStart, basic.timeEnd)) { notify('檢查結束時間不可早於開始時間'); return; }
     setSubmitting(true);
     try {
       const savedRecord = await submitAuditReport(dbPayload);
@@ -245,9 +246,9 @@ export default function App() {
             <Field label="巡查員姓名 *"><SuggestedInput field="auditor" suggestions={fieldSuggestions.auditor} onRemember={rememberSuggestion} value={basic.auditor} onChange={(e) => setBasic({ ...basic, auditor: e.target.value })} /></Field>
             <Field label="檢查時間">
               <div className="time-range-inputs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', gap: 6 }}>
-                <Input type="time" aria-label="檢查開始時間" value={basic.timeStart} onChange={(e) => setBasic({ ...basic, timeStart: e.target.value })} />
+                <Input type="time" aria-label="檢查開始時間" value={basic.timeStart} onChange={(e) => setBasic((current) => ({ ...current, timeStart: e.target.value, timeEnd: current.timeEnd && current.timeEnd < e.target.value ? '' : current.timeEnd }))} />
                 <span>至</span>
-                <Input type="time" aria-label="檢查結束時間" value={basic.timeEnd} onChange={(e) => setBasic({ ...basic, timeEnd: e.target.value })} />
+                <Input type="time" aria-label="檢查結束時間" min={basic.timeStart || undefined} value={basic.timeEnd} onChange={(e) => setBasic({ ...basic, timeEnd: e.target.value })} />
               </div>
             </Field>
             <Field label="當值負責人及人數"><SuggestedInput field="staff" suggestions={fieldSuggestions.staff} onRemember={rememberSuggestion} value={basic.staff} onChange={(e) => setBasic({ ...basic, staff: e.target.value })} placeholder="姓名 / 人數" /></Field>

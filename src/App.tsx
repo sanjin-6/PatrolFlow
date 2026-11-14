@@ -297,11 +297,38 @@ function CashCountSection({ open, onToggle, cash, setCash, items, customRows, up
     }
     if (item.id === 'float') {
       const mergeCommonCells = items[index + 1]?.id === 'safe';
-      return <tr key={item.id}><td className="index">{String(index + 1).padStart(2, '0')}</td><td><b>{item.label}</b></td><td rowSpan={mergeCommonCells ? 2 : undefined}><span className="fixed-amount">$3,000</span></td><td colSpan={2} rowSpan={mergeCommonCells ? 2 : undefined} className="muted-cell">N/A</td><td colSpan={2}><Input type="number" value={cash.floatC} onChange={(e) => setCash((current) => ({ ...current, floatC: e.target.value }))} placeholder="—" /></td><td colSpan={2}><span className={`diff ${cash.floatC !== '' && floatDifferenceValue !== 0 ? 'bad' : ''}`}>{cash.floatC === '' ? '' : String(floatDifferenceValue)}</span></td><td><Input value={cash.reason} onChange={(e) => setCash((current) => ({ ...current, reason: e.target.value }))} /></td></tr>;
+      return <tr key={item.id}>
+        <td className="index">{String(index + 1).padStart(2, '0')}</td>
+        <td><b>{item.label}</b></td>
+        <td rowSpan={mergeCommonCells ? 2 : undefined}><span className="fixed-amount">$3,000</span></td>
+        <td colSpan={2} rowSpan={mergeCommonCells ? 2 : undefined} className="muted-cell">N/A</td>
+        {mergeCommonCells ? <td colSpan={2} rowSpan={2}>
+          <div className="cash-multi-inputs">
+            <Input type="number" value={cash.floatC} onChange={(e) => setCash((current) => ({ ...current, floatC: e.target.value }))} placeholder="銀頭 ($)" />
+            <Input type="number" value={cash.safeP1} onChange={(e) => setCash((current) => ({ ...current, safeP1: e.target.value }))} placeholder="P1 ($)" />
+            <Input type="number" value={cash.safeP2} onChange={(e) => setCash((current) => ({ ...current, safeP2: e.target.value }))} placeholder="P2 ($)" />
+            <Input type="number" value={cash.safeCashbox} onChange={(e) => setCash((current) => ({ ...current, safeCashbox: e.target.value }))} placeholder="夾萬 ($)" />
+            <Input type="number" value={cash.safeReceipt} onChange={(e) => setCash((current) => ({ ...current, safeReceipt: e.target.value }))} placeholder="單據 ($)" />
+          </div>
+        </td> : <td colSpan={2}><Input type="number" value={cash.floatC} onChange={(e) => setCash((current) => ({ ...current, floatC: e.target.value }))} placeholder="銀頭 ($)" /></td>}
+        {mergeCommonCells ? <td colSpan={2} rowSpan={2}>
+          <div className="cash-multi-differences">
+            <span>銀頭：<span className={`diff ${cash.floatC !== '' && floatDifferenceValue !== 0 ? 'bad' : ''}`}>{cash.floatC === '' ? '' : String(floatDifferenceValue)}</span></span>
+            <span>夾萬：<span className={`diff ${safeHasInput && safeDifferenceValue !== 0 ? 'bad' : ''}`}>{safeDifference}</span></span>
+          </div>
+        </td> : <td colSpan={2}><span className={`diff ${cash.floatC !== '' && floatDifferenceValue !== 0 ? 'bad' : ''}`}>{cash.floatC === '' ? '' : String(floatDifferenceValue)}</span></td>}
+        <td rowSpan={mergeCommonCells ? 2 : undefined}><Input value={cash.reason} onChange={(e) => setCash((current) => ({ ...current, reason: e.target.value }))} /></td>
+      </tr>;
     }
     if (item.id === 'safe') {
       const commonCellsMerged = items[index - 1]?.id === 'float';
-      return <tr key={item.id}><td className="index">{String(index + 1).padStart(2, '0')}</td><td><b>{item.label}</b></td>{!commonCellsMerged && <><td><span className="fixed-amount">$3,000</span></td><td colSpan={2} className="muted-cell">N/A</td></>}<td colSpan={2}><div className="cash-multi-inputs"><Input type="number" value={cash.safeP1} onChange={(e) => setCash((current) => ({ ...current, safeP1: e.target.value }))} placeholder="P1 ($)" /><Input type="number" value={cash.safeP2} onChange={(e) => setCash((current) => ({ ...current, safeP2: e.target.value }))} placeholder="P2 ($)" /><Input type="number" value={cash.safeCashbox} onChange={(e) => setCash((current) => ({ ...current, safeCashbox: e.target.value }))} placeholder="夾萬 ($)" /><Input type="number" value={cash.safeReceipt} onChange={(e) => setCash((current) => ({ ...current, safeReceipt: e.target.value }))} placeholder="單據 ($)" /></div></td><td colSpan={2}><span className={`diff ${safeHasInput && safeDifferenceValue !== 0 ? 'bad' : ''}`}>{safeDifference}</span></td><td><Input value={cash.reason} onChange={(e) => setCash((current) => ({ ...current, reason: e.target.value }))} placeholder="備註..." /></td></tr>;
+      if (commonCellsMerged) {
+        return <tr key={item.id}>
+          <td className="index">{String(index + 1).padStart(2, '0')}</td>
+          <td><b>{item.label}</b></td>
+        </tr>;
+      }
+      return <tr key={item.id}><td className="index">{String(index + 1).padStart(2, '0')}</td><td><b>{item.label}</b></td><td><span className="fixed-amount">$3,000</span></td><td colSpan={2} className="muted-cell">N/A</td><td colSpan={2}><div className="cash-multi-inputs"><Input type="number" value={cash.safeP1} onChange={(e) => setCash((current) => ({ ...current, safeP1: e.target.value }))} placeholder="P1 ($)" /><Input type="number" value={cash.safeP2} onChange={(e) => setCash((current) => ({ ...current, safeP2: e.target.value }))} placeholder="P2 ($)" /><Input type="number" value={cash.safeCashbox} onChange={(e) => setCash((current) => ({ ...current, safeCashbox: e.target.value }))} placeholder="夾萬 ($)" /><Input type="number" value={cash.safeReceipt} onChange={(e) => setCash((current) => ({ ...current, safeReceipt: e.target.value }))} placeholder="單據 ($)" /></div></td><td colSpan={2}><span className={`diff ${safeHasInput && safeDifferenceValue !== 0 ? 'bad' : ''}`}>{safeDifference}</span></td><td><Input value={cash.reason} onChange={(e) => setCash((current) => ({ ...current, reason: e.target.value }))} placeholder="備註..." /></td></tr>;
     }
     const row = customRowById.get(item.id) ?? { id: item.id, posP1: '', posP2: '', actualP1: '', actualP2: '', reason: '' };
     const p1 = num(row.actualP1) - num(row.posP1);

@@ -36,7 +36,7 @@ describe('模板配置中心盤點項目', () => {
     expect(rows?.match(/<tr/g)).toHaveLength(6);
   });
 
-  it('銀頭與夾萬項目分行顯示，但共用財務記錄及 POS 欄位', () => {
+  it('銀頭與夾萬項目分行顯示，並將兩項輸入、差異和原因合併排列', () => {
     const markup = renderToStaticMarkup(<App />);
     const table = markup.match(/<div class="table-wrap cash-table-wrap">([\s\S]*?)<\/table>/)?.[1];
     const bodyRows = table?.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1].match(/<tr[^>]*>[\s\S]*?<\/tr>/g) ?? [];
@@ -47,10 +47,17 @@ describe('模板配置中心盤點項目', () => {
     expect(safeRow).toBeDefined();
     expect(floatRow).toMatch(/<td[^>]*rowSpan="2"[^>]*><span class="fixed-amount">\$3,000<\/span><\/td>/);
     expect(floatRow).toMatch(/<td[^>]*colSpan="2"[^>]*rowSpan="2"[^>]*class="muted-cell">N\/A<\/td>/);
+    expect(floatRow).toContain('placeholder="銀頭 ($)"');
+    expect(floatRow).toContain('placeholder="P1 ($)"');
+    expect(floatRow).toContain('placeholder="P2 ($)"');
+    expect(floatRow).toContain('placeholder="夾萬 ($)"');
+    expect(floatRow).toContain('placeholder="單據 ($)"');
+    expect(floatRow).toContain('class="cash-multi-differences"');
+    expect(floatRow).toMatch(/<td rowSpan="2"><input value="".*?<\/td>/);
     expect(safeRow).not.toContain('fixed-amount');
     expect(safeRow).not.toContain('muted-cell">N/A');
-    expect(safeRow).toContain('placeholder="P1 ($)"');
-    expect(safeRow).toContain('placeholder="夾萬 ($)"');
+    expect(safeRow).not.toContain('cash-multi-inputs');
+    expect(safeRow).not.toContain('cash-multi-differences');
   });
 
   it('提供三類盤點項目的名稱/編號編輯和新增刪除控制', () => {

@@ -200,12 +200,8 @@ export default function App() {
     }
   };
   const submit = async () => {
-    const blockReason = getSubmitBlockReason(
-      Boolean(basic.store && basic.date && basic.manager && basic.auditor),
-      fridgeIssues.length > 0,
-    );
+    const blockReason = getSubmitBlockReason(Boolean(basic.store && basic.date && basic.manager && basic.auditor));
     if (blockReason === 'basic-info') { notify('請先完成必填的基本資料'); return; }
-    if (blockReason === 'fridge-follow-up') { notify('請先跟進雪櫃不合格項目'); return; }
     setSubmitting(true);
     try {
       const savedRecord = await submitAuditReport(dbPayload);

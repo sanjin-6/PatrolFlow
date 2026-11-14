@@ -12,8 +12,6 @@ export function hasTemperatureFailure(outsideStatus: TemperatureStatus, insideSt
   return outsideStatus === 'fail' || insideStatus === 'fail';
 }
 
-export function getSubmitBlockReason(basicInfoComplete: boolean, hasFridgeFailure: boolean): 'basic-info' | 'fridge-follow-up' | null {
-  if (!basicInfoComplete) return 'basic-info';
-  if (hasFridgeFailure) return 'fridge-follow-up';
-  return null;
+export function getSubmitBlockReason(basicInfoComplete: boolean): 'basic-info' | null {
+  return basicInfoComplete ? null : 'basic-info';
 }

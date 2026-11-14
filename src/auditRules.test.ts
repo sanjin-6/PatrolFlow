@@ -20,9 +20,8 @@ describe('巡查计算规则', () => {
     expect(hasTemperatureFailure('pass', 'fail')).toBe(true);
   });
 
-  it('差異解釋為選填，不會阻止資料完整且無雪櫃不合格項目的報告提交', () => {
-    expect(getSubmitBlockReason(true, false)).toBeNull();
-    expect(getSubmitBlockReason(false, false)).toBe('basic-info');
-    expect(getSubmitBlockReason(true, true)).toBe('fridge-follow-up');
+  it('雪櫃溫度是否合格不影響提交，只檢查基本必填資料', () => {
+    expect(getSubmitBlockReason(true)).toBeNull();
+    expect(getSubmitBlockReason(false)).toBe('basic-info');
   });
 });

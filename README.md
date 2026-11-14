@@ -9,7 +9,7 @@
 3. 確認資料庫使用者有建立資料表和索引的權限。
 4. 執行 `npm install`。
 5. 執行 `npm run db:migrate` 建立巡查報告資料表。
-6. 執行 `npm run dev`。前端使用 Vite，API 預設在 `127.0.0.1:3001`；Vite 會將 `/api` 請求代理到 API。
+6. 執行 `npm run dev`。前端使用 Vite，API 預設在 `127.0.0.1:3001`；Vite 會將 `/api` 請求代理到 API。API 監聽埠使用 `API_PORT`，不要設為 PostgreSQL 連接埠 `5432`；資料庫連接埠只需放在 `DATABASE_URL`。
 
 `npm run build` 會建置前端並型別檢查 API；`npm start` 會啟動 API 並在存在 `dist` 時提供建置後的前端。`HOST` 預設為 `127.0.0.1`，API 刻意不允許遠端綁定，因目前版本尚未加入使用者登入/授權。正式部署到網路前，必須先設計身分驗證、HTTPS、資料存取權限及備份。
 

@@ -4,10 +4,10 @@ import { resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import { createApp } from './app';
 import { pool } from './db';
+import { getApiPort } from './serverConfig';
 
 const host = process.env.HOST ?? '127.0.0.1';
-const port = Number.parseInt(process.env.PORT ?? '3001', 10);
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a valid TCP port');
+const port = getApiPort(process.env.API_PORT);
 if (host !== '127.0.0.1' && host !== 'localhost') {
   throw new Error('Remote binding is disabled until authentication is configured. Keep HOST at 127.0.0.1 for local use.');
 }

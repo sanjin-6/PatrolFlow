@@ -22,6 +22,10 @@ describe('模板配置中心盤點項目', () => {
     const rows = markup.match(/<div class="table-wrap cash-table-wrap">([\s\S]*?)<\/table>/)?.[1];
 
     expect(rows).toBeDefined();
+    expect(rows?.match(/<th>P1 \(\$\)<\/th>/g)).toHaveLength(3);
+    expect(rows?.match(/<th>P2 \(\$\)<\/th>/g)).toHaveLength(3);
+    expect(rows).toContain('placeholder="P1 ($)"');
+    expect(rows).toContain('placeholder="P2 ($)"');
     expect(rows).toContain('記錄實盤收銀機現金');
     expect(rows).toContain('信用卡單(VISA及MASTER)');
     expect(rows).toContain('應有銀頭');

@@ -27,6 +27,23 @@ describe('優惠券及會員卡盤點指引', () => {
   });
 });
 
+describe('巡查基本資料', () => {
+  it('以起訖時間選擇器及可重用的欄位建議輸入', () => {
+    const markup = renderToStaticMarkup(<App />);
+
+    expect(markup).toContain('type="time" aria-label="檢查開始時間"');
+    expect(markup).toContain('type="time" aria-label="檢查結束時間"');
+    expect(markup).toContain('list="suggestions-store"');
+    expect(markup).toContain('list="suggestions-manager"');
+    expect(markup).toContain('list="suggestions-auditor"');
+    expect(markup).toContain('list="suggestions-staff"');
+    expect(markup).toContain('<datalist id="suggestions-store">');
+    expect(markup).toContain('<datalist id="suggestions-manager">');
+    expect(markup).toContain('<datalist id="suggestions-auditor">');
+    expect(markup).toContain('<datalist id="suggestions-staff">');
+  });
+});
+
 describe('貨品盤點表', () => {
   it('名稱與編號預設為空白並可由使用者填寫', () => {
     const markup = renderToStaticMarkup(<App />);

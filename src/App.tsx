@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { hasTemperatureFailure, type TemperatureStatus } from './auditRules';
+import { formatTimeRange, hasTemperatureFailure, type TemperatureStatus } from './auditRules';
 
 type Row = { code: string; name: string; a: string; b: string; c: string; reason: string };
 type RedeemedRow = Row & { posP1: string; posP2: string; actualP1: string; actualP2: string };
 type Cash = { pos1: string; actual1: string; pos2: string; actual2: string; electronicPos1: string; electronicActual1: string; electronicPos2: string; electronicActual2: string; floatA: string; floatC: string; safeA: string; safeP1: string; safeP2: string; safeCashbox: string; safeReceipt: string; reason: string };
 type Fridge = { id: number; location: string; asset: string; type: string; outside: string; outsideStatus: TemperatureStatus; inside: string; insideStatus: TemperatureStatus; note: string };
+type SuggestionField = 'store' | 'manager' | 'auditor' | 'staff';
+type FieldSuggestions = Record<SuggestionField, string[]>;
+type BasicInfo = { store: string; date: string; manager: string; auditor: string; timeStart: string; timeEnd: string; staff: string };
 
 const initialCoupons = [
   ['EE0135', '自家 Club 會員卡(張)'], ['EE0183', '草本禮物卡'], ['EE0185', '草本禮物卡(不連卡套)'], ['EE4140', '自家 Club會員卡(張)-附屬版'], ['EE4377', '熊貓版會員卡'], ['EE4391', '2025年版會員卡'], ['EE4405', '自家 Club 鑽石會員卡連卡套'], ['V0100', '(新)原味滴雞精禮卡'], ['V0101', '鴻福堂健康餐套票(1套10張)'], ['V0298', '$100 現金禮券(張)'], ['V0336', '自家喜慶禮券'], ['V0480', '$20 贈券'], ['V0650', '滴虱目魚精禮卡(5包裝)'], ['V0703', '[舖]$50囍字版結婚禮卡'], ['V0871', '自家湯套票'], ['V0872', '自家涼茶套票'], ['V0878', '原味滴雞精禮卡'], ['V0936', '喜慶禮券(熊貓版24)'], ['V0974', '藥製龜苓膏套票'], ['V1011', '鮑魚粽券 26(張)'], ['V1012', '中山粽券 26(張)'], ['V1013', '黑松露粽券 26(張)'], ['V1014', '陳皮豆沙粽券 26(張)'], ['V1015', '五穀豚肉粽券 26(張)'], ['V1016', '牛肝菌素粽券 26(張)'], ['V1017', '梅菜紹興粽券 26(張)']
@@ -17,6 +20,14 @@ const makeRows = (items: string[][]): Row[] => items.map(([code, name]) => ({ co
 const makeRedeemedRows = (items: string[][]): RedeemedRow[] => items.map(([code, name]) => ({ code, name, a: '', b: '', c: '', reason: '', posP1: '', posP2: '', actualP1: '', actualP2: '' }));
 const num = (value: string) => Number.parseFloat(value) || 0;
 const diff = (row: Row) => num(row.b) + num(row.c) - num(row.a);
+const emptyFieldSuggestions = (): FieldSuggestions => ({ store: [], manager: [], auditor: [], staff: [] });
+const suggestionsStorageKey = 'patrolflow_field_suggestions';
+
+function isFieldSuggestions(value: unknown): value is FieldSuggestions {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Partial<Record<SuggestionField, unknown>>;
+  return (['store', 'manager', 'auditor', 'staff'] as const).every((key) => Array.isArray(record[key]) && record[key].every((item) => typeof item === 'string'));
+}
 
 function Guidance({ children, open, onToggle, tone = 'teal', title = '操作指引' }: { children: React.ReactNode; open: boolean; onToggle: () => void; tone?: string; title?: string }) {
   return <div className={`guidance guidance-${tone}`}><div className="guidance-head"><span>ⓘ {title}</span><button onClick={onToggle}>{open ? '收起' : '展開'}⌃</button></div>{open && <div className="guidance-body">{children}</div>}</div>;
@@ -27,11 +38,17 @@ function Section({ title, eyebrow, children, action }: { title: string; eyebrow?
 }
 function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) { return <label className={wide ? 'field wide' : 'field'}><span>{label}</span>{children}</label>; }
 function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} />; }
+function SuggestedInput({ field, suggestions, onRemember, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { field: SuggestionField; suggestions: string[]; onRemember: (field: SuggestionField, value: string) => void }) {
+  const listId = `suggestions-${field}`;
+  return <><Input {...props} list={listId} onBlur={(event) => onRemember(field, event.currentTarget.value)} /><datalist id={listId}>{suggestions.map((value) => <option key={value} value={value} />)}</datalist></>;
+}
 
 export default function App() {
   const [view, setView] = useState<'audit' | 'records' | 'config'>('audit');
   const [guide, setGuide] = useState<Record<string, boolean>>({ header: true, cash: true, coupon: true, redeemed: true, product: true, fridge: true });
-  const [basic, setBasic] = useState({ store: '414-美孚', date: today, manager: '', auditor: 'Minky', time: '', staff: '' });
+  const [basic, setBasic] = useState<BasicInfo>({ store: '414-美孚', date: today, manager: '', auditor: 'Minky', timeStart: '', timeEnd: '', staff: '' });
+  const [fieldSuggestions, setFieldSuggestions] = useState<FieldSuggestions>(emptyFieldSuggestions);
+  const [suggestionsLoaded, setSuggestionsLoaded] = useState(false);
   const [cash, setCash] = useState<Cash>({ pos1: '', actual1: '', pos2: '', actual2: '', electronicPos1: '', electronicActual1: '', electronicPos2: '', electronicActual2: '', floatA: '3000', floatC: '', safeA: '3000', safeP1: '', safeP2: '', safeCashbox: '', safeReceipt: '', reason: '' });
   const [coupons, setCoupons] = useState<Row[]>(makeRows(initialCoupons));
   const [redeemed, setRedeemed] = useState<RedeemedRow[]>(makeRedeemedRows(initialRedeemed));
@@ -67,7 +84,7 @@ export default function App() {
   const anomalyCount = rowIssues.length + fridgeIssues.length + (cashIssue ? 1 : 0);
   const draftKey = `patrolflow_draft_${basic.store}_${basic.date}`;
   const draft = useMemo(() => ({ basic, cash, coupons, redeemed, productRows, randomProducts, fridges, followUp, configTypes }), [basic, cash, coupons, redeemed, productRows, randomProducts, fridges, followUp, configTypes]);
-  const dbPayload = useMemo(() => ({ metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: new Date().toISOString() }, audit_report: { store_code: basic.store, audit_date: basic.date, store_manager: basic.manager, auditor_name: basic.auditor, audit_time_range: basic.time, staff_on_duty: basic.staff, has_discrepancy: anomalyCount > 0, anomaly_count: anomalyCount, status: 'SUBMITTED' }, sections: { cash_count: cash, coupon_inventory: coupons, redeemed_coupons: redeemed, product_inventory: { preset: productRows, spot_checks: randomProducts, follow_up_action: followUp }, fridge_temperatures: fridges } }), [basic, cash, coupons, redeemed, productRows, randomProducts, followUp, fridges, anomalyCount]);
+  const dbPayload = useMemo(() => ({ metadata: { template_code: 'STORE_SURPRISE_AUDIT', version: '2026.11', created_at: new Date().toISOString() }, audit_report: { store_code: basic.store, audit_date: basic.date, store_manager: basic.manager, auditor_name: basic.auditor, audit_time_range: formatTimeRange(basic.timeStart, basic.timeEnd), staff_on_duty: basic.staff, has_discrepancy: anomalyCount > 0, anomaly_count: anomalyCount, status: 'SUBMITTED' }, sections: { cash_count: cash, coupon_inventory: coupons, redeemed_coupons: redeemed, product_inventory: { preset: productRows, spot_checks: randomProducts, follow_up_action: followUp }, fridge_temperatures: fridges } }), [basic, cash, coupons, redeemed, productRows, randomProducts, followUp, fridges, anomalyCount]);
   const copyPayload = () => { void navigator.clipboard?.writeText(JSON.stringify(dbPayload, null, 2)); setCopiedPayload(true); window.setTimeout(() => setCopiedPayload(false), 1800); };
 
   useEffect(() => {
@@ -75,9 +92,38 @@ export default function App() {
     if (saved) setToast('已找到本機草稿，繼續編輯即可恢復內容');
   }, [draftKey]);
   useEffect(() => { const timer = window.setTimeout(() => localStorage.setItem(draftKey, JSON.stringify(draft)), 500); return () => window.clearTimeout(timer); }, [draft, draftKey]);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(suggestionsStorageKey);
+      if (saved !== null) {
+        const parsed: unknown = JSON.parse(saved);
+        if (!isFieldSuggestions(parsed)) throw new Error('Stored field suggestions have an invalid format');
+        setFieldSuggestions(parsed);
+      }
+    } catch (error) {
+      console.error('Unable to load saved field suggestions', error);
+      setToast('無法讀取已保存的輸入建議');
+    } finally {
+      setSuggestionsLoaded(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!suggestionsLoaded) return;
+    try {
+      localStorage.setItem(suggestionsStorageKey, JSON.stringify(fieldSuggestions));
+    } catch (error) {
+      console.error('Unable to save field suggestions', error);
+      setToast('無法保存輸入建議，請檢查瀏覽器儲存空間');
+    }
+  }, [fieldSuggestions, suggestionsLoaded]);
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
   const toggle = (key: string) => setGuide((current) => ({ ...current, [key]: !current[key] }));
   const addRow = (setter: React.Dispatch<React.SetStateAction<Row[]>>, prefix: string) => setter((rows) => [...rows, { code: `${prefix}-${rows.length + 1}`, name: '現場新增抽查項目', a: '', b: '', c: '', reason: '' }]);
+  const rememberSuggestion = (field: SuggestionField, value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    setFieldSuggestions((current) => ({ ...current, [field]: [trimmed, ...current[field].filter((item) => item !== trimmed)].slice(0, 20) }));
+  };
   const submit = () => { if (!basic.store || !basic.date || !basic.manager || !basic.auditor) { notify('請先完成必填的基本資料'); return; } if ((cashIssue && !cash.reason.trim()) || rowIssues.some((row) => !row.reason.trim()) || fridgeIssues.length > 0) { notify('請補充差異原因，並跟進雪櫃不合格項目'); return; } setSubmitted(true); localStorage.removeItem(draftKey); notify('巡查報告已提交，模板版本 2026.11 已鎖定'); };
 
   return <div className="app-shell">
@@ -86,7 +132,27 @@ export default function App() {
       <div className="hero"><div><div className="kicker">STORE SURPRISE AUDIT / 新增巡查</div><h1>門舖突擊巡查<span>記錄報告</span></h1><p>現場逐項盤點，系統自動計算差異並即時標記風險。</p></div><div className="hero-meta"><div className="template-chip">◈ 模板版本 <strong>2026.11</strong></div><div className="anomaly-chip"><b>{anomalyCount}</b><span>處待處理異常</span></div></div></div>
       {anomalyCount > 0 && <div className="alert"><span className="alert-icon">!</span><div><strong>需要跟進</strong><p>目前有 {anomalyCount} 項差異或溫度異常，提交前請填寫原因及處理措施。</p></div><button onClick={() => document.getElementById('first-issue')?.scrollIntoView({ behavior: 'smooth' })}>查看異常 ↓</button></div>}
       <main className="content">
-        <Section eyebrow="" title=""><div className="form-part-heading"><span>（第一部）</span><strong>現金、優惠券及會員卡、回收優惠券盤查</strong></div><Guidance open={guide.header} onToggle={() => toggle('header')}><p><b>目的：</b><br />確定(1)現金、優惠券及會員卡、回收優惠券的狀況；(2)列出在盤點當日抽查點存貨品的實際數量；和(3)與存貨表(POS)的差異及其原因。</p><p><b>指示：</b><br />為了確保存貨盤點過程正確無誤，存貨盤點必須預先計劃。<br />為確保盤點能夠客觀地進行，門舖員工不可預先知道巡查員抽選那種存貨來進行實地盤點。<br />如盤點發現差異，寫出原因及附上事件報告，最後與當值負責人相方簽署確認。</p></Guidance><div className="form-grid six"><Field label="分店名稱 *"><Input value={basic.store} onChange={(e) => setBasic({ ...basic, store: e.target.value })} placeholder="搜尋分店" /></Field><Field label="巡查日期 *"><Input type="date" value={basic.date} onChange={(e) => setBasic({ ...basic, date: e.target.value })} /></Field><Field label="分店負責人 *"><Input value={basic.manager} onChange={(e) => setBasic({ ...basic, manager: e.target.value })} placeholder="請輸入姓名" /></Field><Field label="巡查員姓名 *"><Input value={basic.auditor} onChange={(e) => setBasic({ ...basic, auditor: e.target.value })} /></Field><Field label="檢查時間"><Input value={basic.time} onChange={(e) => setBasic({ ...basic, time: e.target.value })} placeholder="13:45 至 14:35" /></Field><Field label="當值負責人及人數"><Input value={basic.staff} onChange={(e) => setBasic({ ...basic, staff: e.target.value })} placeholder="姓名 / 人數" /></Field></div></Section>
+        <Section eyebrow="" title="">
+          <div className="form-part-heading"><span>（第一部）</span><strong>現金、優惠券及會員卡、回收優惠券盤查</strong></div>
+          <Guidance open={guide.header} onToggle={() => toggle('header')}>
+            <p><b>目的：</b><br />確定(1)現金、優惠券及會員卡、回收優惠券的狀況；(2)列出在盤點當日抽查點存貨品的實際數量；和(3)與存貨表(POS)的差異及其原因。</p>
+            <p><b>指示：</b><br />為了確保存貨盤點過程正確無誤，存貨盤點必須預先計劃。<br />為確保盤點能夠客觀地進行，門舖員工不可預先知道巡查員抽選那種存貨來進行實地盤點。<br />如盤點發現差異，寫出原因及附上事件報告，最後與當值負責人相方簽署確認。</p>
+          </Guidance>
+          <div className="form-grid six">
+            <Field label="分店名稱 *"><SuggestedInput field="store" suggestions={fieldSuggestions.store} onRemember={rememberSuggestion} value={basic.store} onChange={(e) => setBasic({ ...basic, store: e.target.value })} placeholder="搜尋分店" /></Field>
+            <Field label="巡查日期 *"><Input type="date" value={basic.date} onChange={(e) => setBasic({ ...basic, date: e.target.value })} /></Field>
+            <Field label="分店負責人 *"><SuggestedInput field="manager" suggestions={fieldSuggestions.manager} onRemember={rememberSuggestion} value={basic.manager} onChange={(e) => setBasic({ ...basic, manager: e.target.value })} placeholder="請輸入姓名" /></Field>
+            <Field label="巡查員姓名 *"><SuggestedInput field="auditor" suggestions={fieldSuggestions.auditor} onRemember={rememberSuggestion} value={basic.auditor} onChange={(e) => setBasic({ ...basic, auditor: e.target.value })} /></Field>
+            <Field label="檢查時間">
+              <div className="time-range-inputs" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', alignItems: 'center', gap: 6 }}>
+                <Input type="time" aria-label="檢查開始時間" value={basic.timeStart} onChange={(e) => setBasic({ ...basic, timeStart: e.target.value })} />
+                <span>至</span>
+                <Input type="time" aria-label="檢查結束時間" value={basic.timeEnd} onChange={(e) => setBasic({ ...basic, timeEnd: e.target.value })} />
+              </div>
+            </Field>
+            <Field label="當值負責人及人數"><SuggestedInput field="staff" suggestions={fieldSuggestions.staff} onRemember={rememberSuggestion} value={basic.staff} onChange={(e) => setBasic({ ...basic, staff: e.target.value })} placeholder="姓名 / 人數" /></Field>
+          </div>
+        </Section>
 <Section eyebrow="" title=""><Guidance open={guide.cash} onToggle={() => toggle('cash')} tone="blue" title="現金盤點指引"><ol><li>提示負責點存之店員確認已將所有應收款項入機。</li><li>列印交易款項報表(15)，並記錄有關現金、信用卡、支付寶、微信支付及外賣速遞平台的POS機數。</li><li>記錄每一部收銀機的現金及收款記錄的實盤金額。(如不相符，寫出差異原因。)</li></ol></Guidance><div className="table-wrap cash-table-wrap"><table><thead><tr><th rowSpan={2}>項</th><th rowSpan={2}>盤點項目</th><th rowSpan={2}>財務記錄<br />(A)</th><th colSpan={2}>POS記錄<br />(B)</th><th colSpan={2}>實盤數<br />(C)</th><th colSpan={2}>差異<br />(C－A 或 B)</th><th rowSpan={2}>差異解釋</th></tr><tr><th>P1</th><th>P2</th><th>P1</th><th>P2</th><th>P1</th><th>P2</th></tr></thead><tbody><tr className={cashIssue ? 'issue-row' : ''}><td className="index">01</td><td><b>記錄實盤收銀機現金 及 交易款項報表中現金的結存金額（如不相符，寫出差異原因）</b></td><td className="muted-cell">N/A</td><td><Input type="number" value={cash.pos1} onChange={(e) => setCash({ ...cash, pos1: e.target.value })} placeholder="—" /></td><td><Input type="number" value={cash.pos2} onChange={(e) => setCash({ ...cash, pos2: e.target.value })} placeholder="—" /></td><td><Input type="number" value={cash.actual1} onChange={(e) => setCash({ ...cash, actual1: e.target.value })} placeholder="—" /></td><td><Input type="number" value={cash.actual2} onChange={(e) => setCash({ ...cash, actual2: e.target.value })} placeholder="—" /></td><td><span className={`diff ${cashP1Difference !== 0 ? 'bad' : ''}`}>{cashP1Difference}</span></td><td><span className={`diff ${cashP2Difference !== 0 ? 'bad' : ''}`}>{cashP2Difference}</span></td><td><Input value={cash.reason} onChange={(e) => setCash({ ...cash, reason: e.target.value })} /></td></tr><tr><td className="index">02</td><td><b>記錄實盤信用卡單(VISA及MASTER)、支付寶、微信及外賣速遞平台(FOOD PANDA、DELIVEROO及美團)的收款記錄 及 交易款項報表結存金額 </b></td><td className="muted-cell">N/A</td><td><Input type="number" value={cash.electronicPos1} onChange={(e) => setCash({ ...cash, electronicPos1: e.target.value })} placeholder="—" /></td><td><Input type="number" value={cash.electronicPos2} onChange={(e) => setCash({ ...cash, electronicPos2: e.target.value })} placeholder="—" /></td><td><Input type="number" value={cash.electronicActual1} onChange={(e) => setCash({ ...cash, electronicActual1: e.target.value })} placeholder="—" /></td><td><Input type="number" value={cash.electronicActual2} onChange={(e) => setCash({ ...cash, electronicActual2: e.target.value })} placeholder="—" /></td><td><span className={`diff ${electronicP1Difference !== 0 ? 'bad' : ''}`}>{electronicP1Difference}</span></td><td><span className={`diff ${electronicP2Difference !== 0 ? 'bad' : ''}`}>{electronicP2Difference}</span></td><td><Input value={cash.reason} onChange={(e) => setCash({ ...cash, reason: e.target.value })} /></td></tr><tr><td className="index">03</td><td><b>取得財務記錄門店應有銀頭 及 門店實際持有數量（如不相符，寫出差異原因）</b></td><td><span className="fixed-amount">$3,000</span></td><td colSpan={2} className="muted-cell">N/A</td><td colSpan={2}><Input type="number" value={cash.floatC} onChange={(e) => setCash({ ...cash, floatC: e.target.value })} placeholder="—" /></td><td colSpan={2}><span className={`diff ${cash.floatC !== '' && floatDifferenceValue !== 0 ? 'bad' : ''}`}>{floatDifference}</span></td><td><Input value={cash.reason} onChange={(e) => setCash({ ...cash, reason: e.target.value })} /></td></tr><tr><td className="index">04</td><td><b>取得財務記錄門店應有夾萬零用現金 及 門店實際持有數量（如不相符，寫出差異原因）</b></td><td><span className="fixed-amount">$3,000</span></td><td colSpan={2} className="muted-cell">N/A</td><td colSpan={2}><div className="cash-multi-inputs"><Input type="number" value={cash.safeP1} onChange={(e) => setCash({ ...cash, safeP1: e.target.value })} placeholder="P1" /><Input type="number" value={cash.safeP2} onChange={(e) => setCash({ ...cash, safeP2: e.target.value })} placeholder="P2" /><Input type="number" value={cash.safeCashbox} onChange={(e) => setCash({ ...cash, safeCashbox: e.target.value })} placeholder="夾萬" /><Input type="number" value={cash.safeReceipt} onChange={(e) => setCash({ ...cash, safeReceipt: e.target.value })} placeholder="單據" /></div></td><td colSpan={2}><span className={`diff ${safeHasInput && safeDifferenceValue !== 0 ? 'bad' : ''}`}>{safeDifference}</span></td><td><Input value={cash.reason} onChange={(e) => setCash({ ...cash, reason: e.target.value })} placeholder="備註..." /></td></tr></tbody></table></div></Section>
         <GridSection id="first-issue" eyebrow="" title="" guideKey="coupon" guide={guide} toggle={toggle} rows={coupons} setRows={setCoupons} onAdd={() => addRow(setCoupons, 'CUSTOM')} formula="B + C − A" />
         <RedeemedGrid guideOpen={guide.redeemed} toggleGuide={() => toggle('redeemed')} rows={redeemed} setRows={setRedeemed} onAdd={() => setRedeemed((rows) => [...rows, { ...makeRedeemedRows([['SRV', '現場新增回收優惠券']])[0], code: `SRVC-${rows.length + 1}` }])} />

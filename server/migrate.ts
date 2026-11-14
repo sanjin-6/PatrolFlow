@@ -2,13 +2,9 @@ import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
+import { getDatabaseUrl } from './databaseConfig';
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error('DATABASE_URL is required. Copy .env.example to .env and configure your PostgreSQL connection.');
-}
-
-const pool = new Pool({ connectionString });
+const pool = new Pool({ connectionString: getDatabaseUrl(process.env.DATABASE_URL) });
 const migrationUrl = new URL('./migrations/001_audit_reports.sql', import.meta.url);
 const migration = await readFile(fileURLToPath(migrationUrl), 'utf8');
 

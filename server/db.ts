@@ -1,10 +1,5 @@
 import 'dotenv/config';
 import { Pool } from 'pg';
+import { getDatabaseUrl } from './databaseConfig';
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error('DATABASE_URL is required. Copy .env.example to .env and configure your PostgreSQL connection.');
-}
-
-export const pool = new Pool({ connectionString, max: 10 });
+export const pool = new Pool({ connectionString: getDatabaseUrl(process.env.DATABASE_URL), max: 10 });

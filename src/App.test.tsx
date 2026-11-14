@@ -15,6 +15,14 @@ describe('回收優惠券表格', () => {
   });
 });
 
+describe('優惠券及會員卡盤點指引', () => {
+  it('在第一行末尾追加指定文字', () => {
+    const markup = renderToStaticMarkup(<App />);
+
+    expect(markup).toContain('列印現存貨量報表，並記錄有關優惠券及會員的POS機數。優惠券及會員卡盤點指引');
+  });
+});
+
 describe('貨品盤點表', () => {
   it('名稱與編號預設為空白並可由使用者填寫', () => {
     const markup = renderToStaticMarkup(<App />);

@@ -32,17 +32,17 @@ const num = (value: string) => Number.parseFloat(value) || 0;
 const diff = (row: Row) => num(row.b) + num(row.c) - num(row.a);
 const emptyFieldSuggestions = (): FieldSuggestions => ({ store: [], manager: [], auditor: [], staff: [] });
 const suggestionsStorageKey = 'patrolflow_field_suggestions';
-const fontStorageKey = 'patrolflow_font_choice';
-type FontChoice = 'default' | 'sans' | 'serif';
+const fontSizeStorageKey = 'patrolflow_font_size';
+type FontSizeChoice = 'normal' | 'large' | 'larger';
 
-function isFontChoice(value: string): value is FontChoice {
-  return value === 'default' || value === 'sans' || value === 'serif';
+function isFontSizeChoice(value: string): value is FontSizeChoice {
+  return value === 'normal' || value === 'large' || value === 'larger';
 }
 
-function getInitialFontChoice(): FontChoice {
-  if (typeof window === 'undefined') return 'default';
-  const saved = window.localStorage.getItem(fontStorageKey);
-  return saved && isFontChoice(saved) ? saved : 'default';
+function getInitialFontSize(): FontSizeChoice {
+  if (typeof window === 'undefined') return 'normal';
+  const saved = window.localStorage.getItem(fontSizeStorageKey);
+  return saved && isFontSizeChoice(saved) ? saved : 'normal';
 }
 
 function isFieldSuggestions(value: unknown): value is FieldSuggestions {
@@ -67,7 +67,7 @@ function SuggestedInput({ field, suggestions, onRemember, ...props }: React.Inpu
 
 export default function App() {
   const [view, setView] = useState<'audit' | 'records' | 'config'>('audit');
-  const [fontChoice, setFontChoice] = useState<FontChoice>(getInitialFontChoice);
+  const [fontSize, setFontSize] = useState<FontSizeChoice>(getInitialFontSize);
   const [guide, setGuide] = useState<Record<string, boolean>>({ header: true, cash: true, coupon: true, redeemed: true, product: true, fridge: true });
   const [basic, setBasic] = useState<BasicInfo>({ store: '414-美孚', date: today, manager: '', auditor: 'Minky', timeStart: '', timeEnd: '', staff: '' });
   const [fieldSuggestions, setFieldSuggestions] = useState<FieldSuggestions>(emptyFieldSuggestions);
@@ -95,8 +95,8 @@ export default function App() {
   const [storeFilter, setStoreFilter] = useState('');
 
   useEffect(() => {
-    window.localStorage.setItem(fontStorageKey, fontChoice);
-  }, [fontChoice]);
+    window.localStorage.setItem(fontSizeStorageKey, fontSize);
+  }, [fontSize]);
 
   const standardRowIssues = [...coupons, ...productRows, ...randomProducts].filter((row) => diff(row) !== 0);
   const redeemedRowIssues = redeemed.filter((row) => [row.posP1, row.posP2, row.actualP1, row.actualP2].some(Boolean) && (num(row.actualP1) - num(row.posP1) !== 0 || num(row.actualP2) - num(row.posP2) !== 0));
@@ -244,8 +244,8 @@ export default function App() {
     setSubmitting(false);
   };
 
-  return <div className="app-shell" data-font={fontChoice}>
-    <header className="topbar"><div className="brand"><div className="brand-mark">▤</div><div><div className="brand-name">PatrolFlow</div></div></div><nav><button className={view === 'audit' ? 'active' : ''} onClick={() => setView('audit')}>▤ 巡查填寫表單</button><button className={view === 'config' ? 'active' : ''} onClick={() => setView('config')}>⚙ Schema 動態配置</button><button className={view === 'records' ? 'active' : ''} onClick={() => setView('records')}>▦ 歷史台帳</button></nav><label className="font-picker"><span>字體</span><select aria-label="字體選擇" value={fontChoice} onChange={(event) => { if (isFontChoice(event.target.value)) setFontChoice(event.target.value); }}><option value="default">預設</option><option value="sans">易讀黑體</option><option value="serif">襯線字體</option></select></label><button className="payload-button" onClick={() => setShowPayload(true)}>▣ 預覽 PostgreSQL JSONB</button><div className="top-status"><i />{databaseStatus === 'connected' ? 'PostgreSQL 已連接' : databaseStatus === 'connecting' ? '資料庫連接中' : '資料庫未連接'}</div></header>
+  return <div className="app-shell" data-text-size={fontSize}>
+    <header className="topbar"><div className="brand"><div className="brand-mark">▤</div><div><div className="brand-name">PatrolFlow</div></div></div><nav><button className={view === 'audit' ? 'active' : ''} onClick={() => setView('audit')}>▤ 巡查填寫表單</button><button className={view === 'config' ? 'active' : ''} onClick={() => setView('config')}>⚙ Schema 動態配置</button><button className={view === 'records' ? 'active' : ''} onClick={() => setView('records')}>▦ 歷史台帳</button></nav><label className="font-picker"><span>字體大小</span><select aria-label="字體大小" value={fontSize} onChange={(event) => { if (isFontSizeChoice(event.target.value)) setFontSize(event.target.value); }}><option value="normal">標準（100%）</option><option value="large">較大（115%）</option><option value="larger">特大（130%）</option></select></label><button className="payload-button" onClick={() => setShowPayload(true)}>▣ 預覽 PostgreSQL JSONB</button><div className="top-status"><i />{databaseStatus === 'connected' ? 'PostgreSQL 已連接' : databaseStatus === 'connecting' ? '資料庫連接中' : '資料庫未連接'}</div></header>
     {view === 'audit' && <>
       <div className="hero audit-hero"><div><h1>門舖突擊巡查<span>記錄報告</span></h1><p>現場逐項盤點，系統自動計算差異並即時標記風險。</p></div><div className="hero-meta"><div className="template-chip">◈ 模板版本 <strong>2026.11</strong></div></div></div>
       <div className="audit-layout">

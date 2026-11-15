@@ -163,8 +163,8 @@ describe('品牌名稱', () => {
   });
 });
 
-describe('字體選擇與表單導航', () => {
-  it('提供字體選項，並為每個側邊導航項目提供對應錨點', () => {
+describe('字體大小與表單導航', () => {
+  it('提供字體大小選項，並為每個側邊導航項目提供對應錨點', () => {
     const markup = renderToStaticMarkup(<App />);
     const targets = [
       'basic-info',
@@ -176,14 +176,24 @@ describe('字體選擇與表單導航', () => {
       'fridge-temperature',
     ];
 
-    expect(markup).toContain('aria-label="字體選擇"');
-    expect(markup).toContain('<option value="sans">易讀黑體</option>');
-    expect(markup).toContain('<option value="serif">襯線字體</option>');
+    expect(markup).toContain('aria-label="字體大小"');
+    expect(markup).toMatch(/<option value="normal"[^>]*>標準（100%）<\/option>/);
+    expect(markup).toMatch(/<option value="large"[^>]*>較大（115%）<\/option>/);
+    expect(markup).toMatch(/<option value="larger"[^>]*>特大（130%）<\/option>/);
     expect(markup).toContain('aria-label="巡查表單導航"');
     for (const target of targets) {
       expect(markup).toContain(`href="#${target}"`);
       expect(markup).toContain(`id="${target}"`);
     }
+  });
+
+  it('按比例調整所有明確設定的文字大小，並在iPad寬度改用橫向分區導航', () => {
+    const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+
+    expect(styles).toContain('.app-shell[data-text-size="large"]{--text-scale:1.15}');
+    expect(styles).toContain('.app-shell[data-text-size="larger"]{--text-scale:1.3}');
+    expect(styles).toContain('font-size:calc(10px * var(--text-scale,1))');
+    expect(styles).toContain('@media(max-width:900px){.audit-layout{display:block');
   });
 });
 

@@ -163,6 +163,30 @@ describe('品牌名稱', () => {
   });
 });
 
+describe('字體選擇與表單導航', () => {
+  it('提供字體選項，並為每個側邊導航項目提供對應錨點', () => {
+    const markup = renderToStaticMarkup(<App />);
+    const targets = [
+      'basic-info',
+      'cash-count',
+      'coupon-inventory',
+      'redeemed-inventory',
+      'product-inventory',
+      'follow-up',
+      'fridge-temperature',
+    ];
+
+    expect(markup).toContain('aria-label="字體選擇"');
+    expect(markup).toContain('<option value="sans">易讀黑體</option>');
+    expect(markup).toContain('<option value="serif">襯線字體</option>');
+    expect(markup).toContain('aria-label="巡查表單導航"');
+    for (const target of targets) {
+      expect(markup).toContain(`href="#${target}"`);
+      expect(markup).toContain(`id="${target}"`);
+    }
+  });
+});
+
 describe('差異顯示樣式', () => {
   it('不以紅色背景或文字強調差異項目', () => {
     const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');

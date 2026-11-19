@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { getApiPort } from './serverConfig';
 
 describe('API server port configuration', () => {
@@ -16,5 +17,11 @@ describe('API server port configuration', () => {
     expect(() => getApiPort('3001abc')).toThrow('API_PORT must be a valid TCP port');
     expect(() => getApiPort('0')).toThrow('API_PORT must be a valid TCP port');
     expect(() => getApiPort('65536')).toThrow('API_PORT must be a valid TCP port');
+  });
+
+  it('uses the same API port variable in the environment example', () => {
+    const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
+    expect(example).toMatch(/^API_PORT=3001$/m);
+    expect(example).not.toMatch(/^PORT=/m);
   });
 });
